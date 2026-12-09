@@ -162,7 +162,7 @@ export const listProviders = asyncHandler(async (_req, res) => {
         lastVerifiedAt: toDay(p.lastVerifiedAt),
       })),
       notice:
-        'Providers listed here are external services that are not operated by PCOS Care. Booking and consultations happen on the provider’s own site.',
+        'Providers listed here are external services that are not operated by Femora. Booking and consultations happen on the provider’s own site.',
     },
   });
 });

@@ -1,9 +1,9 @@
 {
-  "name": "pcos-care-server",
+  "name": "femora-server",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "REST API for PCOS Care — Management & Community Support Platform",
+  "description": "REST API for Femora — Management & Community Support Platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

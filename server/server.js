@@ -9,7 +9,7 @@ try {
 }
 
 const server = createApp().listen(env.PORT, () => {
-  console.log(`PCOS Care API listening on port ${env.PORT} (${env.NODE_ENV})`);
+  console.log(`Femora API listening on port ${env.PORT} (${env.NODE_ENV})`);
 });
 
 const shutdown = () => server.close(() => process.exit(0));
