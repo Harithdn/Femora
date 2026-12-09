@@ -47,6 +47,8 @@ All surfaces come from one centralised token set so no page drifts back to a pla
 
 Component classes (`.card`, `.card-sage`, `.panel`, `.input`, `.segmented`, `.dialog-surface`, `.picker`, `.demo-pill`) live in `client/src/index.css`; Tailwind tokens live in `client/tailwind.config.js`. Mood visuals are ten hand-built flat SVGs in `client/src/components/illustrations/MoodIllustration.jsx` — no Unicode emoji are used anywhere in the UI.
 
+See [`docs/implementation-report.md`](docs/implementation-report.md) for the full surface audit, demo architecture and test results, and [`docs/mood-illustrations.png`](docs/mood-illustrations.png) for the illustration sheet.
+
 ## Explore Demo
 
 The login page (and the landing page) offer **Explore Demo**. It opens a fully populated fictional account — Ananya Sharma, 25, a hypothetical PCOS journey with a rolling 12-month history — with no registration, email or password.
