@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  BookOpen, CalendarDays, HeartHandshake, LayoutDashboard, LineChart, LogOut, Menu, Salad, ShieldCheck,
+  BookOpen, CalendarDays, BookHeart, LineChart, LogOut, Menu, Salad, ShieldCheck,
   Sparkles, Stethoscope, UserCog, Users, Activity, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Avatar } from '../components/common/ui';
 import { Brand } from './PublicLayout';
 
 const nav = [
-  ['/app', 'Overview', LayoutDashboard, true],
+  ['/app', 'Overview', BookHeart, true],
   ['/app/cycles', 'Cycle Tracker', CalendarDays],
   ['/app/symptoms', 'Symptom Tracker', Activity],
   ['/app/insights', 'Insights & Trends', LineChart],
@@ -23,28 +24,30 @@ const nav = [
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  const drawer = useRef(null);
+  const closeMenu = () => drawer.current?.close();
 
   const items = [...nav];
   if (['moderator', 'admin'].includes(user?.role)) items.splice(8, 0, ['/app/moderation', 'Moderation', ShieldCheck]);
 
   const linkCls = ({ isActive }) =>
-    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${isActive ? 'bg-lavender-100 font-medium text-lavender-700' : 'text-ink-soft hover:bg-lavender-50 hover:text-ink'}`;
+    `flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${isActive ? 'bg-rose-100/65 font-bold text-lavender-700' : 'text-ink-soft hover:bg-lavender-50 hover:text-ink'}`;
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="px-4 py-5"><Brand to="/app" /></div>
+      <div className="px-5 pb-5 pt-7"><Brand to="/app" /><p className="eyebrow mt-3">Wellness companion</p></div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="App">
         {items.map(([to, label, Icon, end]) => (
-          <NavLink key={to} to={to} end={end} className={linkCls} onClick={() => setOpen(false)}>
-            <Icon size={18} aria-hidden />
+          <NavLink key={to} to={to} end={end} className={linkCls} onClick={closeMenu}>
+            <Icon size={17} strokeWidth={1.65} className="shrink-0 text-lavender-700" aria-hidden />
             {label}
           </NavLink>
         ))}
       </nav>
       <div className="border-t border-ink/10 p-3">
-        <div className="mb-2 flex items-center gap-2 px-2 text-xs text-ink-soft">
-          <HeartHandshake size={14} aria-hidden /> Signed in as <span className="truncate font-medium text-ink">{user?.displayName}</span>
+        <div className="mb-2 flex items-center gap-2 px-2">
+          <Avatar name={user?.displayName} />
+          <div className="min-w-0"><p className="truncate text-sm font-bold">{user?.displayName}</p><p className="text-xs text-ink-soft">Your wellness space</p></div>
         </div>
         <button
           className="btn-ghost w-full justify-start"
@@ -60,34 +63,29 @@ export default function AppLayout() {
   );
 
   return (
-    <div className="min-h-screen lg:flex">
+    <div className="min-h-dvh lg:flex">
       <a href="#app-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:p-2">
         Skip to content
       </a>
-      <aside className="hidden w-64 shrink-0 border-r border-ink/10 bg-white lg:block">
-        <div className="sticky top-0 h-screen">{sidebar}</div>
+      <aside className="hidden w-60 shrink-0 border-r border-ink/10 bg-cream/60 lg:block">
+        <div className="sticky top-0 h-dvh">{sidebar}</div>
       </aside>
 
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-ink/10 bg-canvas/95 px-4 py-3 backdrop-blur lg:hidden">
         <Brand to="/app" />
-        <button className="btn-ghost" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
+        <button className="btn-ghost" onClick={() => drawer.current?.showModal()} aria-label="Open menu" aria-haspopup="dialog">
           <Menu size={22} />
         </button>
       </div>
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-72 bg-white shadow-xl">
-            <button className="btn-ghost absolute right-2 top-2" onClick={() => setOpen(false)} aria-label="Close menu">
-              <X size={20} />
-            </button>
-            {sidebar}
-          </div>
+      <dialog ref={drawer} aria-label="Navigation menu" className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-72 max-w-[92vw] bg-canvas text-ink shadow-xl backdrop:bg-ink/40 lg:hidden" onClick={(e) => { if (e.target === e.currentTarget) closeMenu(); }}>
+        <div className="relative h-full">
+          <button className="btn-ghost absolute right-2 top-3" onClick={closeMenu} aria-label="Close menu" autoFocus><X size={20} /></button>
+          {sidebar}
         </div>
-      )}
+      </dialog>
 
       <main id="app-main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-6xl">
           <Outlet />
           <p className="mt-10 border-t border-ink/10 pt-4 text-xs text-ink-faint">
             For information and self-management only — not medical advice. Speak to a qualified healthcare professional about diagnosis and treatment.

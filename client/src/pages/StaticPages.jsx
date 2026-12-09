@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Notice } from '../components/common/ui';
+import { Notice, PageHeader } from '../components/common/ui';
 
 function Page({ title, intro, children }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="font-display text-4xl">{title}</h1>
-      {intro && <p className="mt-3 text-lg text-ink-soft">{intro}</p>}
+      <PageHeader title={title} description={intro} />
       <div className="mt-8 space-y-6 text-ink-soft [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc">{children}</div>
     </div>
   );

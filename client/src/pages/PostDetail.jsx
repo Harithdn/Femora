@@ -5,7 +5,7 @@ import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../context/ToastContext';
-import { ConfirmDialog, ErrorState, Field, Spinner } from '../components/common/ui';
+import { Avatar, ConfirmDialog, ErrorState, Field, PageHeader, Spinner } from '../components/common/ui';
 import { PostCard, ReportButton, SafetyReminder } from '../components/community/CommunityParts';
 import { timeAgo } from '../utils/format';
 
@@ -57,6 +57,7 @@ export default function PostDetail() {
   return (
     <div className="max-w-3xl">
       <Link to="/app/community" className="mb-4 inline-flex items-center gap-1 text-sm text-lavender-700 underline"><ArrowLeft size={14} aria-hidden /> Back to community</Link>
+      <PageHeader eyebrow="The Femora circle" title="Community conversation" />
       {editingPost ? (
         <div className="card"><Editable label="Edit your post" initial={post.content} max={3000} onSave={savePost} onCancel={() => setEditingPost(false)} /></div>
       ) : (
@@ -74,7 +75,7 @@ export default function PostDetail() {
         {data.comments.map((c) => (
           <li key={c.id} className="card !p-4">
             <div className="flex items-center justify-between text-xs text-ink-faint">
-              <span><strong className="text-sm text-ink">{c.displayName}</strong> · {timeAgo(c.createdAt)}{c.edited ? ' · edited' : ''}</span>
+              <div className="flex min-w-0 items-center gap-2"><Avatar name={c.displayName} /><div className="break-all"><strong className="block text-sm text-ink">{c.displayName}</strong>{timeAgo(c.createdAt)}{c.edited ? ' · edited' : ''}</div></div>
               {c.isMine ? (
                 <span className="flex gap-1">
                   <button className="btn-ghost !p-1.5" onClick={() => setEditingComment(c.id)} aria-label="Edit comment"><Pencil size={14} /></button>

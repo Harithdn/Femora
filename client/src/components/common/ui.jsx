@@ -10,27 +10,37 @@ export function Spinner({ label = 'Loading…' }) {
   );
 }
 
-export function PageHeader({ title, description, actions }) {
+export function Botanical({ className = '' }) {
+  return <img src="/botanical.svg" alt="" className={className} aria-hidden="true" />;
+}
+
+export function PageHeader({ title, description, actions, eyebrow = 'The Femora journal', illustrated = false }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="font-display text-3xl">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-ink-soft">{description}</p>}
+    <header className="editorial">
+      {illustrated && <Botanical className="editorial-art" />}
+      <div className={illustrated ? 'sm:pr-48' : ''}>
+        <p className="eyebrow mb-3">{eyebrow}</p>
+        <h1 className="font-display text-3xl leading-tight sm:text-4xl lg:text-5xl">{title}</h1>
+        {description && <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft sm:text-base">{description}</p>}
+        {actions && <div className="mt-5 flex flex-wrap gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
+    </header>
   );
+}
+
+export function Avatar({ name }) {
+  return <span className="avatar" aria-hidden="true">{name?.trim()?.[0]?.toUpperCase() || '·'}</span>;
 }
 
 export function EmptyState({ icon: Icon, title, children, action }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink/20 bg-white/60 px-6 py-10 text-center">
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink/20 bg-cream/50 px-6 py-10 text-center">
       {Icon && (
         <div className="mb-3 rounded-full bg-lavender-50 p-3 text-lavender-600">
           <Icon size={22} aria-hidden />
         </div>
       )}
-      <h3 className="font-medium">{title}</h3>
+      <h3 className="journal-title">{title}</h3>
       {children && <p className="mt-1 max-w-md text-sm text-ink-soft">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -148,8 +158,8 @@ export function Pagination({ page, limit, total, onChange }) {
 
 export function StatTile({ label, value, sub }) {
   return (
-    <div className="card">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{label}</p>
+    <div className="card metric">
+      <p className="text-sm font-medium text-ink-soft">{label}</p>
       <p className="mt-1 font-display text-3xl text-ink">{value}</p>
       {sub && <p className="mt-0.5 text-xs text-ink-soft">{sub}</p>}
     </div>

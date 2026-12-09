@@ -1,162 +1,89 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, CalendarDays, Sparkles } from 'lucide-react';
+import { Activity, ArrowRight, BookOpen, CalendarDays, Droplet, NotebookPen, Smile, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useFetch } from '../hooks/useFetch';
-import { EmptyState, ErrorState, Notice, PageHeader, Spinner, StatTile } from '../components/common/ui';
-import { CycleLengthChart, MoodDistributionChart, PainTrendChart, SymptomFrequencyChart } from '../components/tracking/Charts';
-import { REC_CATEGORY_LABELS, RESOURCE_CATEGORY_LABELS, SEVERITY_LABELS, SYMPTOM_LABELS } from '../utils/labels';
-import { MOOD_META, PHASE_LABELS } from '../utils/cyclePhases';
-import { formatDay, formatDateTime, timeAgo } from '../utils/format';
+import MoodSelector from '../components/tracking/MoodSelector';
+import { ErrorState, PageHeader, Spinner } from '../components/common/ui';
+import { MOOD_META, PHASE_COLORS, PHASE_DESCRIPTIONS, PHASE_LABELS } from '../utils/cyclePhases';
+import { SEVERITY_LABELS, SYMPTOM_LABELS } from '../utils/labels';
+import { formatDay, formatDateTime, todayISO } from '../utils/format';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const { data, loading, error, reload } = useFetch('/dashboard/summary');
+  const today = todayISO();
+  const checkIn = '/app/cycles?check-in=today';
+  const [draftMood, setDraftMood] = useState(null);
+  const phase = data?.phaseModel?.currentPhase;
+  const current = data?.phaseModel?.currentCycle;
+  const next = data?.phaseModel?.nextPeriod?.startDate ?? data?.cycleStats.estimate?.nextPeriodStartDate;
+  const phases = data?.phaseModel?.phases ?? [];
+  const recent = data?.recentSymptoms ?? [];
+  const mood = MOOD_META[data?.moodStats?.mostFrequentMood];
 
   return (
     <>
-      <PageHeader
-        title={`Welcome, ${user.displayName}`}
-        description="A summary of what you have recorded. Everything here comes from your own entries."
-        actions={
-          <>
-            <Link to="/app/cycles" className="btn-primary"><CalendarDays size={16} aria-hidden /> Log a period</Link>
-            <Link to="/app/symptoms" className="btn-secondary"><Activity size={16} aria-hidden /> Log a symptom</Link>
-          </>
-        }
-      />
+      <PageHeader illustrated eyebrow="Your personal wellness journal" title={`Hello, ${user.displayName}`} description="Let’s check in with how you’re feeling today. This is a little space for you and your wellbeing." />
       {loading && <Spinner />}
       {error && <ErrorState message={error} onRetry={reload} />}
-      {data && <Body d={data} />}
-    </>
-  );
-}
-
-function Body({ d }) {
-  const s = d.cycleStats;
-  const phaseModel = d.phaseModel ?? null;
-  const moodStats = d.moodStats ?? null;
-  const painStats = d.painStats ?? null;
-  const insufficient = !d.hasCycleData && !d.hasSymptomData && !d.hasMoodData && !d.hasPainData;
-  const currentPhase = phaseModel?.currentPhase?.phase;
-  const nextPeriod = phaseModel?.nextPeriod ?? (s.estimate ? { startDate: s.estimate.nextPeriodStartDate } : null);
-  const ovulation = phaseModel?.fertility?.available ? phaseModel.fertility.ovulationDate : null;
-
-  return (
-    <div className="space-y-6">
-      {insufficient && (
-        <Notice tone="calm" title="Let’s get started">
-          There’s nothing to show yet. Log a period or a symptom and your summary and charts will appear here. We never fill gaps with made-up numbers.
-        </Notice>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Current cycle day" value={phaseModel?.currentCycle?.cycleDay ?? '—'} sub={currentPhase ? `${PHASE_LABELS[currentPhase]} phase` : 'needs a recorded period'} />
-        <StatTile label="Last recorded period" value={s.lastPeriod ? formatDay(s.lastPeriod.startDate).replace(/ \d{4}$/, '') : '—'} sub={s.lastPeriod ? (s.lastPeriod.periodDays ? `${s.lastPeriod.periodDays} days` : 'end date not recorded') : 'none yet'} />
-        <StatTile label="Next period (est.)" value={nextPeriod ? formatDay(nextPeriod.startDate).replace(/ \d{4}$/, '') : '—'} sub={nextPeriod ? 'estimated' : 'not enough data yet'} />
-        <StatTile label="Est. ovulation" value={ovulation ? formatDay(ovulation).replace(/ \d{4}$/, '') : '—'} sub={ovulation ? 'estimated' : 'not enough data yet'} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Last cycle length" value={s.lastCycleLengthDays ?? '—'} sub={s.lastCycleLengthDays ? 'days' : 'needs two recorded starts'} />
-        <StatTile label="Recorded cycles" value={s.recordedPeriods} sub={s.variationDays !== null ? `spread of ${s.variationDays} days` : 'variation needs 3+ periods'} />
-        <StatTile label="Symptoms (30 days)" value={(d.symptomSummary ?? []).reduce((n, x) => n + x.count, 0)} />
-        <StatTile label="Moods recorded" value={moodStats?.totalEntries ?? 0} sub={moodStats?.mostFrequentMood ? `most often: ${MOOD_META[moodStats.mostFrequentMood]?.label ?? moodStats.mostFrequentMood}` : 'none yet'} />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card" aria-labelledby="d-cycle">
-          <h2 id="d-cycle" className="mb-2 font-medium">Cycle history</h2>
-          {d.cycleChart.length ? <CycleLengthChart data={d.cycleChart} /> : (
-            <EmptyState icon={CalendarDays} title="Not enough cycle data">Cycle lengths appear once you have recorded at least two period start dates.</EmptyState>
-          )}
-        </section>
-        <section className="card" aria-labelledby="d-sym">
-          <h2 id="d-sym" className="mb-2 font-medium">Symptoms logged in the last 30 days</h2>
-          {d.symptomSummary.length ? <SymptomFrequencyChart data={d.symptomSummary} /> : (
-            <EmptyState icon={Activity} title="No recent symptoms">Entries from the last 30 days will be summarised here.</EmptyState>
-          )}
-        </section>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card" aria-labelledby="d-mood">
-          <h2 id="d-mood" className="mb-2 font-medium">Mood patterns (last 90 days)</h2>
-          {moodStats?.totalEntries ? (
+      <div className="grid items-start gap-5 xl:grid-cols-[1.2fr_1fr]">
+        <section className="card bg-cream/65" aria-labelledby="home-cycle">
+          <p className="eyebrow mb-3 flex items-center gap-2"><CalendarDays size={15} aria-hidden /> The cycle journal</p>
+          <h2 id="home-cycle" className="font-display text-3xl">{current ? `Cycle day ${current.cycleDay}` : 'Get to know your cycle'}</h2>
+          {phase?.phase ? (
             <>
-              <MoodDistributionChart data={moodStats.distribution} />
-              <p className="mt-2 text-xs text-ink-faint">{moodStats.note}</p>
+              <p className="my-3"><span className="chip !text-ink" style={{ backgroundColor: PHASE_COLORS[phase.phase] }}>{PHASE_LABELS[phase.phase]} · {phase.phase === 'menstruation' ? 'Recorded' : 'Estimated'}</span></p>
+              <p className="text-sm text-ink-soft">{PHASE_DESCRIPTIONS[phase.phase]}</p>
             </>
-          ) : (
-            <EmptyState icon={CalendarDays} title="No moods recorded yet">Open any date on the cycle calendar to record how you felt that day.</EmptyState>
-          )}
+          ) : data && <p className="mt-3 text-sm text-ink-soft">{current ? 'There isn’t enough history to show today’s phase.' : 'Nothing to show yet. Record a period start to begin seeing your cycle here.'}</p>}
+          <ol className="my-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Cycle phases in order">
+            {Object.entries(PHASE_LABELS).map(([key, label]) => <li key={key} aria-current={key === phase?.phase ? 'step' : undefined} className="text-xs text-ink-soft">
+              <span className={`mb-2 block h-2 rounded-full ${key === phase?.phase ? 'ring-1 ring-ink ring-offset-2' : ''}`} style={{ backgroundColor: PHASE_COLORS[key] }} />
+              <span className={key === phase?.phase ? 'font-bold text-ink' : ''}>{label}</span>
+              {phases.find((p) => p.key === key)?.durationDays ? <span className="mt-1 block">{phases.find((p) => p.key === key).durationDays} days</span> : null}
+            </li>)}
+          </ol>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-4">
+            {next && <p className="text-sm text-ink-soft">Next expected period <strong className="block text-ink">{formatDay(next)}</strong></p>}
+            <Link to="/app/cycles" className="btn-primary">Open cycle calendar <ArrowRight size={16} aria-hidden /></Link>
+          </div>
         </section>
-        <section className="card" aria-labelledby="d-pain">
-          <h2 id="d-pain" className="mb-2 font-medium">Menstrual pain (recorded days)</h2>
-          {painStats?.totalEntries ? (
-            <>
-              <p className="mb-2 text-sm text-ink-soft">
-                Average {painStats.averageIntensity}/10 · Highest {painStats.maxIntensity}/10 · {painStats.totalEntries} day{painStats.totalEntries === 1 ? '' : 's'} recorded
-              </p>
-              <PainTrendChart data={painStats.trend} />
-              <p className="mt-2 text-xs text-ink-faint">{painStats.note}</p>
-            </>
-          ) : (
-            <EmptyState icon={CalendarDays} title="No pain recorded yet">Record pain on days within a recorded period using the calendar.</EmptyState>
-          )}
+        <section className="card" aria-labelledby="home-checkin">
+          <p className="eyebrow mb-3">Daily check-in · {formatDay(today)}</p>
+          <h2 id="home-checkin" className="journal-title">How are you feeling today?</h2>
+          <p className="mt-2 text-sm text-ink-soft">No right or wrong answers. Make a note of what feels worth remembering.</p>
+          <div className="mt-4"><MoodSelector value={draftMood} onChange={setDraftMood} /></div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Link className="btn-secondary" to={checkIn} state={draftMood ? { moodDraft: draftMood } : undefined}><Smile size={17} aria-hidden /> {draftMood ? 'Continue check-in' : 'Open mood journal'}</Link>
+            <Link className="btn-secondary" to={checkIn}><NotebookPen size={17} aria-hidden /> Add a note</Link>
+            <Link className="btn-secondary" to="/app/symptoms?entry=new"><Activity size={17} aria-hidden /> Log a symptom</Link>
+            {phase?.phase === 'menstruation' && <Link className="btn-secondary" to={checkIn}><Droplet size={17} aria-hidden /> Record pain</Link>}
+          </div>
         </section>
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card" aria-labelledby="d-recent">
-          <h2 id="d-recent" className="mb-3 font-medium">Recent symptom entries</h2>
-          {d.recentSymptoms.length ? (
-            <ul className="divide-y divide-ink/10">
-              {d.recentSymptoms.map((x) => (
-                <li key={x.id} className="py-2 text-sm">
-                  <span className="font-medium">{x.category === 'other' ? x.customName : SYMPTOM_LABELS[x.category]}</span>{' '}
-                  <span className="chip">{x.severity}/5 · {SEVERITY_LABELS[x.severity]}</span>
-                  <p className="text-xs text-ink-faint">{formatDateTime(x.recordedAt)}</p>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-ink-soft">No entries yet.</p>}
-          <h3 className="mb-2 mt-5 text-sm font-medium">Recent activity</h3>
-          {d.recentActivity.length ? (
-            <ul className="space-y-1 text-sm text-ink-soft">
-              {d.recentActivity.map((a, i) => <li key={i}>{a.label} · <span className="text-ink-faint">{timeAgo(a.at)}</span></li>)}
-            </ul>
-          ) : <p className="text-sm text-ink-soft">Nothing logged yet.</p>}
-        </section>
-
-        <section className="card" aria-labelledby="d-sugg">
-          <h2 id="d-sugg" className="mb-1 flex items-center gap-2 font-medium"><Sparkles size={16} aria-hidden /> General wellness suggestions</h2>
-          <p className="mb-3 text-xs text-ink-faint">Educational ideas chosen by simple rules from your preferences — not medical advice.</p>
-          <ul className="space-y-3">
-            {d.suggestions.map((r) => (
-              <li key={r.id} className="text-sm">
-                <p className="font-medium">{r.title} <span className="chip ml-1">{REC_CATEGORY_LABELS[r.category]}</span></p>
-                <p className="text-xs text-ink-soft">Why: {r.reason}</p>
-              </li>
-            ))}
-          </ul>
-          <Link to="/app/recommendations" className="mt-3 inline-block text-sm font-medium text-lavender-700 underline">See all suggestions</Link>
-        </section>
-      </div>
-
-      <section aria-labelledby="d-res">
-        <h2 id="d-res" className="mb-3 font-display text-2xl">Worth reading</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {d.resources.map((r) => (
-            <Link key={r.id} to={`/app/learn/${r.id}`} className="card block hover:border-lavender-200">
-              <span className="chip">{RESOURCE_CATEGORY_LABELS[r.category]}</span>
-              <p className="mt-2 font-medium">{r.title}</p>
-              <p className="mt-1 line-clamp-3 text-sm text-ink-soft">{r.summary}</p>
-              <p className="mt-2 text-xs text-ink-faint">{r.sourceName}</p>
-            </Link>
-          ))}
-          {!d.resources.length && <p className="text-sm text-ink-soft">No resources available yet.</p>}
+      {data && <section className="mt-8" aria-labelledby="home-reflect">
+        <p className="eyebrow mb-2">From your records</p>
+        <h2 id="home-reflect" className="journal-title mb-4">A moment to reflect</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="card bg-sage-50">
+            <h3 className="font-display text-xl">Recent symptoms</h3>
+            {recent.length ? <ul className="mt-2 divide-y divide-ink/10">{recent.slice(0, 3).map((x) => <li key={x.id} className="py-2 text-sm">
+              {x.category === 'other' ? x.customName : SYMPTOM_LABELS[x.category]} <span className="chip">{SEVERITY_LABELS[x.severity]}</span>
+              <p className="text-xs text-ink-soft">{formatDateTime(x.recordedAt)}</p>
+            </li>)}</ul> : <p className="mt-2 text-sm text-ink-soft">No recent symptoms</p>}
+          </div>
+          <div className="card bg-lavender-50">
+            <h3 className="font-display text-xl">Your mood patterns</h3>
+            <p className="mt-2 text-sm text-ink-soft">{mood ? <>Most often recorded in the last 90 days: {mood.emoji} <strong>{mood.label}</strong>.</> : 'Your mood patterns will take shape as you check in.'}</p>
+            <Link to="/app/insights" className="btn-ghost mt-2 !px-0"><Sparkles size={16} aria-hidden /> Explore your patterns <ArrowRight size={15} aria-hidden /></Link>
+          </div>
         </div>
-      </section>
-    </div>
+        {data.resources[0] && <Link to={`/app/learn/${data.resources[0].id}`} className="card mt-4 flex items-center gap-4 hover:border-lavender-500">
+          <BookOpen size={22} className="shrink-0 text-lavender-700" aria-hidden />
+          <span><span className="eyebrow block">Worth reading</span><span className="font-display text-lg">{data.resources[0].title}</span></span>
+        </Link>}
+      </section>}
+    </>
   );
 }

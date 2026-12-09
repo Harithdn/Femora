@@ -1,13 +1,15 @@
+import { Botanical } from './ui';
 import { ExternalLink, Bookmark, BookmarkCheck } from 'lucide-react';
 import { RESOURCE_CATEGORY_LABELS } from '../../utils/labels';
 import { formatDay } from '../../utils/format';
 
-export default function ResourceCard({ resource, onOpen, onToggleBookmark, linkAs }) {
+export default function ResourceCard({ resource, onOpen, onToggleBookmark, linkAs, featured }) {
   const Title = linkAs || 'h3';
   return (
-    <article className="card flex flex-col">
+    <article className={`card relative isolate flex flex-col overflow-hidden ${featured ? '!bg-peach/40 md:col-span-2 xl:col-span-3 sm:pr-52' : ''}`}>
+      {featured && <><Botanical className="editorial-art" /><p className="eyebrow mb-2">Featured reading</p></>}
       <span className="chip self-start">{RESOURCE_CATEGORY_LABELS[resource.category]}</span>
-      <Title className="mt-2 font-medium">{resource.title}</Title>
+      <Title className="mt-2 font-display text-xl">{resource.title}</Title>
       <p className="mt-1 flex-1 text-sm text-ink-soft">{resource.summary}</p>
       <p className="mt-3 text-xs text-ink-faint">
         Source: {resource.sourceName} · Reviewed {formatDay(resource.reviewDate)}

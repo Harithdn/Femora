@@ -1,16 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useFetch } from '../hooks/useFetch';
-import { Spinner, ErrorState, Notice } from '../components/common/ui';
+import { Spinner, ErrorState, Notice, PageHeader } from '../components/common/ui';
 import ResourceCard from '../components/common/ResourceCard';
 
 export default function PublicResources() {
   const { data, loading, error, reload } = useFetch('/resources', { limit: 6 });
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="font-display text-4xl">Educational resources</h1>
-      <p className="mt-2 max-w-2xl text-ink-soft">
-        A preview of our library. Each item summarises and links to an authoritative source. Create a free account to search the full library and save bookmarks.
-      </p>
+      <PageHeader illustrated eyebrow="From the wellness library" title="Educational resources" description="A preview of our library. Each item summarises and links to an authoritative source. Create a free account to search the full library and save bookmarks." />
       <div className="mt-6"><Notice>Educational content only — not medical advice. Always check the linked source and speak with a healthcare professional about your own situation.</Notice></div>
       <div className="mt-8">
         {loading && <Spinner />}

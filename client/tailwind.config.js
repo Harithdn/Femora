@@ -4,15 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: '#faf8f6',
-        ink: { DEFAULT: '#2b2a33', soft: '#55535f', faint: '#7a7885' },
-        lavender: { 50: '#f5f2fb', 100: '#ebe5f7', 200: '#d8cdef', 500: '#7c65b8', 600: '#6a54a6', 700: '#574489' },
-        rose: { 50: '#fbf1f2', 100: '#f6dfe2', 500: '#b5566a', 600: '#9f4658', 700: '#833a49' },
-        sage: { 50: '#f1f6f2', 100: '#dde9df', 500: '#5f8a69', 600: '#4b7255', 700: '#3c5b45' },
+        canvas: '#fff9f4', cream: '#fff4ec', paper: '#fffefc', peach: '#f8ddc8', dusty: '#d99baf',
+        ink: { DEFAULT: '#514343', soft: '#695a57', faint: '#756663' },
+        lavender: { 50: '#f4eef8', 100: '#ebe1f2', 200: '#ddd5f0', 500: '#80678e', 600: '#765980', 700: '#665078' },
+        rose: { 50: '#fcecef', 100: '#f2c6d2', 500: '#b5566a', 600: '#9f4658', 700: '#833a49' },
+        sage: { 50: '#f1f6f2', 100: '#d6e5d5', 500: '#5f8a69', 600: '#4b7255', 700: '#3c5b45' },
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
-        display: ['"DM Serif Display"', 'Georgia', 'serif'],
+        sans: ['DM Sans Variable', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
+        display: ['"Lora Variable"', 'Georgia', 'serif'],
       },
       borderRadius: { xl: '0.875rem', '2xl': '1.125rem' },
     },

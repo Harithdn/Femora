@@ -43,7 +43,7 @@ export default function Learn() {
 
   return (
     <>
-      <PageHeader title="Learn" description="Short overviews that link to reputable sources such as the WHO and the NHS. Always check the source and talk to a professional about your own situation." />
+      <PageHeader illustrated eyebrow="Learn at your own pace" title="The wellness library" description="Short overviews that link to reputable sources such as the WHO and the NHS. Always check the source and talk to a professional about your own situation." />
       <div className="card mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]" role="search">
         <div>
           <label htmlFor="q" className="label">Search by title or keyword</label>
@@ -73,8 +73,8 @@ export default function Learn() {
           {saved ? 'Bookmark a resource to find it here later.' : 'Try a different keyword or category.'}
         </EmptyState>
       )}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {resources.map((r) => <ResourceCard key={r.id} resource={r} onOpen={(x) => navigate(`/app/learn/${x.id}`)} onToggleBookmark={toggle} />)}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {resources.map((r, i) => <ResourceCard featured={!saved && !q && !category && page === 1 && i === 0} key={r.id} resource={r} onOpen={(x) => navigate(`/app/learn/${x.id}`)} onToggleBookmark={toggle} />)}
       </div>
       {!saved && list.meta && <Pagination page={page} limit={LIMIT} total={list.meta.total} onChange={setPage} />}
       <div className="mt-8"><Notice>Educational content only. Summaries are paraphrased by the project team and have not been clinically reviewed — the linked source is the authority.</Notice></div>

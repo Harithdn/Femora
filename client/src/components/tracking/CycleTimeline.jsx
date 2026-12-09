@@ -15,14 +15,14 @@ export default function CycleTimeline({ phaseModel }) {
   if (!phases.length) {
     return (
       <div className="card">
-        <h2 className="mb-2 font-medium">Current cycle phases</h2>
+        <h2 className="mb-2 journal-title">Current cycle phases</h2>
         <p className="text-sm text-ink-soft">Log a period to see your four phases. Nothing is estimated until there is enough history.</p>
       </div>
     );
   }
   return (
     <div className="card">
-      <h2 className="mb-1 font-medium">Current cycle phases</h2>
+      <h2 className="mb-1 journal-title">Current cycle phases</h2>
       <p className="mb-4 text-xs text-ink-faint">Durations are calculated from dates — never assumed. Estimated phases are labelled.</p>
       <ol className="space-y-3">
         {phases.map((p, i) => {
@@ -32,6 +32,7 @@ export default function CycleTimeline({ phaseModel }) {
             <li
               key={p.key}
               className={`flex items-start gap-3 rounded-xl border p-3 ${isCurrent ? 'border-ink/30 bg-white shadow-sm' : 'border-ink/10 bg-white/60'}`}
+              style={{ borderLeft: `4px solid ${color}` }}
               aria-current={isCurrent ? 'step' : undefined}
             >
               <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-ink" style={{ backgroundColor: color }} aria-hidden>

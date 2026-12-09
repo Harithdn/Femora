@@ -13,8 +13,8 @@ const links = [
 
 export function Brand({ to = '/' }) {
   return (
-    <Link to={to} className="flex items-center gap-2 font-display text-xl">
-      <span className="grid h-8 w-8 place-items-center rounded-lg bg-lavender-600 text-white">
+    <Link to={to} className="flex items-center gap-2 font-display text-2xl">
+      <span className="grid h-8 w-8 place-items-center rounded-full bg-rose-100 text-rose-700">
         <Heart size={16} aria-hidden />
       </span>
       Femora

@@ -43,11 +43,12 @@ export default function Profile() {
   };
 
   return (
-    <div className="max-w-2xl space-y-8">
-      <PageHeader title="Profile & Settings" description={`Signed in as ${user.email}`} />
+    <div className="space-y-6">
+      <PageHeader eyebrow="Your private space" title="Profile & Settings" description={`Signed in as ${user.email}`} />
 
+      <div className="grid items-start gap-5 lg:grid-cols-2">
       <section className="card" aria-labelledby="p-prof">
-        <h2 id="p-prof" className="mb-4 font-medium">Profile</h2>
+        <h2 id="p-prof" className="mb-4 journal-title">Profile</h2>
         <form onSubmit={profile.handleSubmit(saveProfile)} noValidate className="space-y-4">
           <Field label="Display name" htmlFor="displayName" error={profile.formState.errors.displayName?.message} hint="Shown on your community posts unless you choose a pseudonym.">
             <input id="displayName" className="input" {...profile.register('displayName', { required: 'Display name is required', minLength: { value: 2, message: 'At least 2 characters' }, maxLength: { value: 40, message: 'At most 40 characters' } })} />
@@ -61,7 +62,7 @@ export default function Profile() {
       </section>
 
       <section className="card" aria-labelledby="p-pw">
-        <h2 id="p-pw" className="mb-4 font-medium">Change password</h2>
+        <h2 id="p-pw" className="mb-4 journal-title">Change password</h2>
         <form onSubmit={pw.handleSubmit(changePw)} noValidate className="space-y-4">
           <Field label="Current password" htmlFor="currentPassword" error={pw.formState.errors.currentPassword?.message}>
             <input id="currentPassword" type="password" autoComplete="current-password" className="input" {...pw.register('currentPassword', { required: 'Enter your current password' })} />
@@ -74,8 +75,9 @@ export default function Profile() {
         </form>
       </section>
 
-      <section className="card border-rose-100" aria-labelledby="p-del">
-        <h2 id="p-del" className="mb-2 font-medium text-rose-700">Delete account</h2>
+      </div>
+      <section className="card max-w-2xl border-rose-100 !bg-rose-50/50" aria-labelledby="p-del">
+        <h2 id="p-del" className="mb-2 journal-title !text-rose-700">Delete account</h2>
         <p className="text-sm text-ink-soft">Permanently deletes your account and everything linked to it: cycle and symptom records, preferences, saved items, bookmarks, community posts, comments and reactions. This cannot be undone.</p>
         {!delOpen ? (
           <button className="btn-danger mt-4" onClick={() => setDelOpen(true)}>Delete my account…</button>
