@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CalendarDays, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
@@ -6,8 +6,12 @@ import { useToast } from '../context/ToastContext';
 import { ConfirmDialog, EmptyState, ErrorState, Notice, PageHeader, Pagination, Spinner, StatTile } from '../components/common/ui';
 import CycleForm from '../components/tracking/CycleForm';
 import CycleCalendar from '../components/tracking/CycleCalendar';
+import CycleTimeline from '../components/tracking/CycleTimeline';
+import DailyLogPanel from '../components/tracking/DailyLogPanel';
+import FertilityInsightsCard from '../components/tracking/FertilityInsightsCard';
 import { CycleLengthChart } from '../components/tracking/Charts';
-import { formatDay } from '../utils/format';
+import { PHASE_LABELS } from '../utils/cyclePhases';
+import { formatDay, todayISO } from '../utils/format';
 
 const LIMIT = 10;
 
@@ -16,6 +20,10 @@ export default function CycleTracker() {
   const [page, setPage] = useState(1);
   const { data, meta, loading, error, reload } = useFetch('/cycles', { page, limit: LIMIT });
   const all = useFetch('/cycles', { limit: 200 }); // full history for calendar and chart
+  const phases = useFetch('/cycles/phases');
+  const [viewMonth, setViewMonth] = useState(() => todayISO().slice(0, 7));
+  const calendar = useFetch('/cycles/calendar', { month: viewMonth });
+  const [selectedDate, setSelectedDate] = useState(null);
   const [editing, setEditing] = useState(null); // null | 'new' | cycle
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -23,6 +31,8 @@ export default function CycleTracker() {
   const refresh = () => {
     reload();
     all.reload();
+    phases.reload();
+    calendar.reload();
   };
 
   const save = async (payload) => {
@@ -50,12 +60,29 @@ export default function CycleTracker() {
   const stats = data?.stats;
   const cycles = all.data?.cycles ?? [];
   const chart = [...cycles].reverse().filter((c) => c.cycleLengthDays !== null).map((c) => ({ startDate: c.startDate, cycleLengthDays: c.cycleLengthDays }));
+  const phaseModel = phases.data ?? calendar.data?.phaseModel ?? null;
+  const calendarDays = calendar.data?.days ?? null;
+
+  const selectedDayInfo = useMemo(() => {
+    if (!selectedDate || !calendarDays) return null;
+    const inMonth = calendarDays.find((d) => d.date === selectedDate);
+    if (inMonth) return inMonth;
+    // Navigated outside the visible month: build a minimal info object so the
+    // panel still opens; the calendar will reload for the new month.
+    return { date: selectedDate, phase: null, cycleDay: null, status: 'unknown', isRecordedMenstruation: false, isOvulationDay: false, isFertileWindow: false, mood: null, pain: null, moodEntry: null, painEntry: null };
+  }, [selectedDate, calendarDays]);
+
+  const navigateToDate = (nextDate) => {
+    setSelectedDate(nextDate);
+    const month = nextDate.slice(0, 7);
+    if (month !== viewMonth) setViewMonth(month);
+  };
 
   return (
     <>
       <PageHeader
         title="Cycle Tracker"
-        description="Record when your periods start and end. Cycle length is calculated only from the start dates you have recorded."
+        description="Your calendar is the centre of your cycle: see all four phases, record daily mood and menstrual pain, and explore estimated insights from your own history."
         actions={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Log a period</button>}
       />
 
@@ -73,19 +100,49 @@ export default function CycleTracker() {
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Recorded periods" value={stats.recordedPeriods} />
-            <StatTile label="Last cycle length" value={stats.lastCycleLengthDays ?? '—'} sub={stats.lastCycleLengthDays ? 'days' : 'needs two recorded starts'} />
+            <StatTile label="Current cycle day" value={phaseModel?.currentCycle?.cycleDay ?? '—'} sub={phaseModel?.currentPhase?.phase ? `${PHASE_LABELS[phaseModel.currentPhase.phase]} phase` : 'needs a recorded period'} />
             <StatTile label="Average cycle" value={stats.averageCycleLengthDays ?? '—'} sub={stats.averageCycleLengthDays ? `days (${stats.measuredCycles} cycles)` : 'not enough data yet'} />
             <StatTile label="Average period" value={stats.averagePeriodDays ?? '—'} sub={stats.averagePeriodDays ? 'days' : 'record end dates to see this'} />
           </div>
 
           {meta.total === 0 ? (
             <EmptyState icon={CalendarDays} title="No periods recorded yet" action={<button className="btn-primary" onClick={() => setEditing('new')}>Log your first period</button>}>
-              Once you have recorded two period start dates we can show your first cycle length. Nothing is estimated until there is enough data.
+              Once you have recorded two period start dates we can show your first cycle length. Nothing is estimated until there is enough data. You can still open any date on the calendar to record a mood.
             </EmptyState>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-2">
-              <CycleCalendar cycles={cycles} estimate={stats.estimate} />
-              <div className="space-y-4">
+            <>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div>
+                  {calendar.loading && !calendar.data ? (
+                    <Spinner label="Loading calendar…" />
+                  ) : calendar.error ? (
+                    <ErrorState message={calendar.error} onRetry={calendar.reload} />
+                  ) : (
+                    <CycleCalendar
+                      cycles={cycles}
+                      estimate={stats.estimate}
+                      calendarDays={calendarDays}
+                      selectedDate={selectedDate}
+                      onSelectDate={setSelectedDate}
+                      onMonthChange={setViewMonth}
+                      initialMonth={viewMonth}
+                    />
+                  )}
+                  <p className="mt-2 text-xs text-ink-faint">Select any date to record mood and menstrual pain for that day.</p>
+                </div>
+                <div className="space-y-4">
+                  {phases.loading && !phases.data ? (
+                    <Spinner label="Loading phases…" />
+                  ) : phases.error ? (
+                    <ErrorState message={phases.error} onRetry={phases.reload} />
+                  ) : (
+                    <CycleTimeline phaseModel={phaseModel} />
+                  )}
+                  <FertilityInsightsCard phaseModel={phaseModel} />
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-4">
                 {stats.observations.length > 0 && (
                   <Notice title="Observations from your records">
                     {stats.observations.map((o) => <p key={o} className="mb-1">{o}</p>)}
@@ -104,6 +161,20 @@ export default function CycleTracker() {
                   </div>
                 )}
               </div>
+            </>
+          )}
+
+          {meta.total === 0 && calendarDays && (
+            <div className="mt-6">
+              <CycleCalendar
+                cycles={cycles}
+                estimate={stats.estimate}
+                calendarDays={calendarDays}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                onMonthChange={setViewMonth}
+                initialMonth={viewMonth}
+              />
             </div>
           )}
 
@@ -138,12 +209,25 @@ export default function CycleTracker() {
         </>
       )}
 
+      {selectedDate && (
+        <DailyLogPanel
+          date={selectedDate}
+          dayInfo={selectedDayInfo}
+          onClose={() => setSelectedDate(null)}
+          onSaved={() => {
+            calendar.reload();
+            phases.reload();
+          }}
+          onNavigate={navigateToDate}
+        />
+      )}
+
       <ConfirmDialog
         open={!!deleting}
         danger
         busy={busy}
         title="Delete this period?"
-        message={deleting ? `The period starting ${formatDay(deleting.startDate)} will be permanently removed and cycle lengths will be recalculated.` : ''}
+        message={deleting ? `The period starting ${formatDay(deleting.startDate)} will be permanently removed and cycle lengths will be recalculated. Mood and pain entries you recorded are kept.` : ''}
         confirmLabel="Delete"
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}

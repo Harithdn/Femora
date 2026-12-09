@@ -29,9 +29,29 @@ router.delete('/users/me', authLimiter, requireAuth, validate({ body: V.deleteAc
 router.use('/cycles', requireAuth);
 router.get('/cycles', validate({ query: V.cycleQuery }), tracking.listCycles);
 router.post('/cycles', validate({ body: V.cycleBody }), tracking.createCycle);
+// Phase/calendar endpoints must precede /cycles/:id so "calendar"/"phases"
+// are not parsed as ids.
+router.get('/cycles/phases', tracking.getPhases);
+router.get('/cycles/calendar', validate({ query: V.calendarQuery }), tracking.getCalendar);
 router.get('/cycles/:id', validate(id), tracking.getCycle);
 router.patch('/cycles/:id', validate({ ...id, body: V.cycleUpdateBody }), tracking.updateCycle);
 router.delete('/cycles/:id', validate(id), tracking.deleteCycle);
+
+// ---- daily moods ----
+router.use('/moods', requireAuth);
+router.get('/moods', validate({ query: V.moodQuery }), tracking.listMoods);
+router.post('/moods', validate({ body: V.moodBody }), tracking.createMood);
+router.get('/moods/:id', validate(id), tracking.getMood);
+router.patch('/moods/:id', validate({ ...id, body: V.moodUpdateBody }), tracking.updateMood);
+router.delete('/moods/:id', validate(id), tracking.deleteMood);
+
+// ---- menstrual pain ----
+router.use('/pain', requireAuth);
+router.get('/pain', validate({ query: V.painQuery }), tracking.listPain);
+router.post('/pain', validate({ body: V.painBody }), tracking.createPain);
+router.get('/pain/:id', validate(id), tracking.getPain);
+router.patch('/pain/:id', validate({ ...id, body: V.painUpdateBody }), tracking.updatePain);
+router.delete('/pain/:id', validate(id), tracking.deletePain);
 
 // ---- symptoms ----
 router.use('/symptoms', requireAuth);
@@ -45,6 +65,8 @@ router.delete('/symptoms/:id', validate(id), tracking.deleteSymptom);
 router.get('/dashboard/summary', requireAuth, insights.dashboardSummary);
 router.get('/insights/cycles', requireAuth, validate({ query: V.cycleInsightsQuery }), insights.cycleInsightsHandler);
 router.get('/insights/symptoms', requireAuth, validate({ query: V.symptomInsightsQuery }), insights.symptomInsightsHandler);
+router.get('/insights/moods', requireAuth, validate({ query: V.moodInsightsQuery }), insights.moodInsightsHandler);
+router.get('/insights/pain', requireAuth, validate({ query: V.painInsightsQuery }), insights.painInsightsHandler);
 
 // ---- recommendations ----
 router.get('/recommendations', requireAuth, content.listRecommendations);

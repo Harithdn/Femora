@@ -5,6 +5,8 @@ import { SymptomRecord } from '../models/SymptomRecord.js';
 import { UserRecommendation } from '../models/UserRecommendation.js';
 import { Bookmark } from '../models/Bookmark.js';
 import { CommunityPost, CommunityComment, CommunityReaction, CommunityReport } from '../models/Community.js';
+import { DailyMood } from '../models/DailyMood.js';
+import { MenstrualPain } from '../models/MenstrualPain.js';
 
 /** Removes a post and everything hanging off it. */
 export async function deletePostCascade(postIds) {
@@ -45,6 +47,8 @@ export async function deleteAccountData(userId) {
     CommunityReaction.deleteMany({ user: uid }),
     CycleRecord.deleteMany({ user: uid }),
     SymptomRecord.deleteMany({ user: uid }),
+    DailyMood.deleteMany({ user: uid }),
+    MenstrualPain.deleteMany({ user: uid }),
     UserRecommendation.deleteMany({ user: uid }),
     Bookmark.deleteMany({ user: uid }),
   ]);

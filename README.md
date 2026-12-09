@@ -17,7 +17,10 @@ Femora is a student-built web project that aims to make these activities easier 
 | Area | What users can do |
 |---|---|
 | **Account and profile** | Register and sign in; update profile and wellness preferences, change password, or delete the account and linked data. |
-| **Cycle tracking** | Add, edit, and delete period records, including ongoing periods; view a calendar, measured cycle lengths, and clearly labelled estimates when sufficient history exists. |
+| **Cycle tracking** | Add, edit, and delete period records, including ongoing periods; view a four-phase interactive calendar (menstruation, follicular, ovulation, luteal) with recorded vs estimated dates, measured cycle lengths, and clearly labelled estimates when sufficient history exists. |
+| **Daily mood** | Record one primary mood per day (10 moods with emoji) from any calendar date, edit or delete it, and see mood patterns and per-cycle-phase distribution from actual records. |
+| **Menstrual pain** | Record pain intensity 1–10 on days within a recorded period (severity bands very mild to very severe), edit or delete it, and see average/max and per-cycle comparisons. |
+| **Fertility insights** | See an estimated ovulation day and fertile window derived from your recorded history only when enough data exists — labelled as estimates with uncertainty and a disclaimer. Never a pregnancy probability, never a contraceptive recommendation. |
 | **Symptom tracking** | Log a category, severity from 1–5, notes, and optional sleep or stress context; filter and edit past entries. |
 | **Dashboard and insights** | See summaries and charts based on recorded data, with empty states rather than invented values. |
 | **Wellness suggestions** | Receive rule-based suggestions matched to saved preferences, with explanations and source links; save or dismiss them. |
@@ -28,7 +31,7 @@ Femora is a student-built web project that aims to make these activities easier 
 ## How the project works
 
 1. **Record:** A signed-in user enters period dates and symptoms. Entries are self-reported, so summaries depend on what has actually been recorded.
-2. **Understand:** The API calculates cycle lengths from consecutive recorded period start dates. With at least three measured cycles, it can show a rough next-period window based on up to the six most recent lengths. Missing entries and irregular cycles can make this estimate misleading; it does not indicate ovulation, fertility, or a diagnosis.
+2. **Understand:** The API calculates cycle lengths from consecutive recorded period start dates. With at least three measured cycles, it shows the four phases, a rough next-period window, an estimated ovulation day, and an estimated fertile window, using a rolling average of up to the six most recent measured cycles. Missing entries and irregular cycles can make these estimates misleading; they never confirm ovulation, never indicate a diagnosis, and never include a pregnancy probability. Femora does not assume a 28-day cycle, and it withholds estimates entirely when there is not enough history.
 3. **Explore:** The recommendation engine applies predefined rules to saved preferences such as diet, activity, goals, sleep, and interests. Diet and allergy tags can exclude suggestions. These are general wellness ideas, **not machine learning, personalized medical advice, or treatment**.
 4. **Learn and connect:** Seeded educational summaries link to external sources. Community posts represent individual experiences and may be inaccurate. Reporting and moderator review help manage content but cannot eliminate harmful information.
 
@@ -164,7 +167,7 @@ npm ci
 npm test
 ```
 
-**The server tests drop and clear their database.** By default they use `mongodb://127.0.0.1:27017/pcos_care_test`. To use a different test database, set `MONGODB_URI_TEST` before running the tests; it must be a dedicated disposable database, never development or production data. Tests use synthetic fixtures. The suites cover authentication, tracking, recommendations, community flows, and client form and UI behavior. There are currently no end-to-end browser tests or automated accessibility audit.
+**The server tests drop and clear their database.** By default they use `mongodb://127.0.0.1:27017/pcos_care_test`. To use a different test database, set `MONGODB_URI_TEST` before running the tests; it must be a dedicated disposable database, never development or production data. Tests use synthetic fixtures. The suites cover authentication, tracking, recommendations, community flows, the four-phase engine (`tests/phases.test.js`, pure unit tests that need no database), and the mood/pain/phase APIs (`tests/cycle-tracking.test.js`). There are currently no end-to-end browser tests or automated accessibility audit.
 
 ## Limitations and future work
 

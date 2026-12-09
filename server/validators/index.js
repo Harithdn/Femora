@@ -6,6 +6,7 @@ import { FLOWS, CRAMPS } from '../models/CycleRecord.js';
 import { SYMPTOM_CATEGORIES } from '../models/SymptomRecord.js';
 import { REACTION_TYPES, REPORT_REASONS } from '../models/Community.js';
 import { RESOURCE_CATEGORIES } from '../models/EducationalResource.js';
+import { MOODS } from '../models/DailyMood.js';
 
 // ---------- primitives ----------
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
@@ -130,8 +131,65 @@ export const symptomQuery = z.object({
   limit: limit(20, 100),
 });
 
+// ---------- daily mood & menstrual pain ----------
+export const moodBody = z.object({
+  date: dayString,
+  mood: z.enum(MOODS),
+  notes: optionalText(1000),
+});
+export const moodUpdateBody = z.object({
+  date: dayString.optional(),
+  mood: z.enum(MOODS).optional(),
+  notes: optionalText(1000),
+});
+export const moodQuery = z.object({
+  from: dayString.optional(),
+  to: dayString.optional(),
+  page,
+  limit: limit(50, 366),
+});
+
+export const painBody = z.object({
+  date: dayString,
+  intensity: z.number().int().min(1).max(10),
+  notes: optionalText(1000),
+});
+export const painUpdateBody = z.object({
+  date: dayString.optional(),
+  intensity: z.number().int().min(1).max(10).optional(),
+  notes: optionalText(1000),
+});
+export const painQuery = z.object({
+  from: dayString.optional(),
+  to: dayString.optional(),
+  page,
+  limit: limit(50, 366),
+});
+
+// ---------- cycle phases / calendar ----------
+export const calendarQuery = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/, 'Use month in YYYY-MM format')
+    .refine((s) => {
+      const [y, m] = s.split('-').map(Number);
+      return m >= 1 && m <= 12 && y >= 1900 && y <= 2100;
+    }, 'Use a real month in YYYY-MM format')
+    .optional(),
+});
+
 // ---------- insights ----------
 export const cycleInsightsQuery = z.object({ months: z.coerce.number().int().min(1).max(60).default(12) });
+export const moodInsightsQuery = z.object({
+  from: dayString.optional(),
+  to: dayString.optional(),
+  days: z.coerce.number().int().min(7).max(730).default(90),
+});
+export const painInsightsQuery = z.object({
+  from: dayString.optional(),
+  to: dayString.optional(),
+  days: z.coerce.number().int().min(7).max(730).default(90),
+});
 export const symptomInsightsQuery = z.object({
   from: dayString.optional(),
   to: dayString.optional(),

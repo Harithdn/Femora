@@ -1,0 +1,252 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Loader2, Trash2, X } from 'lucide-react';
+import { api, getErrorMessage } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
+import { ErrorState, Field } from '../common/ui';
+import MoodSelector from './MoodSelector';
+import PainIntensityMeter from './PainIntensityMeter';
+import { PHASE_COLORS, PHASE_DESCRIPTIONS, PHASE_LABELS } from '../../utils/cyclePhases';
+import { formatDay } from '../../utils/format';
+
+const shiftDay = (s, n) => new Date(Date.parse(`${s}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+function statusLabel(dayInfo) {
+  if (!dayInfo || !dayInfo.phase) return 'Phase unknown';
+  if (dayInfo.status === 'recorded') return 'Recorded';
+  if (dayInfo.status === 'ongoing') return 'Recorded (ongoing)';
+  return 'Estimated';
+}
+
+/**
+ * Daily logging panel for a selected calendar date.
+ * Props: date, dayInfo (calendar day object), onClose, onSaved, onNavigate(date)
+ */
+export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavigate }) {
+  const toast = useToast();
+  const closeRef = useRef(null);
+  const [mood, setMood] = useState(dayInfo?.moodEntry?.mood ?? null);
+  const [moodNotes, setMoodNotes] = useState(dayInfo?.moodEntry?.notes ?? '');
+  const [pain, setPain] = useState(dayInfo?.painEntry?.intensity ?? null);
+  const [painNotes, setPainNotes] = useState(dayInfo?.painEntry?.notes ?? '');
+  const [symptoms, setSymptoms] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const isMenstruation = !!dayInfo?.isRecordedMenstruation;
+
+  useEffect(() => {
+    setMood(dayInfo?.moodEntry?.mood ?? null);
+    setMoodNotes(dayInfo?.moodEntry?.notes ?? '');
+    setPain(dayInfo?.painEntry?.intensity ?? null);
+    setPainNotes(dayInfo?.painEntry?.notes ?? '');
+    setError('');
+  }, [date, dayInfo]);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft') onNavigate(shiftDay(date, -1));
+      if (e.key === 'ArrowRight') onNavigate(shiftDay(date, 1));
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [date, onClose, onNavigate]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get('/symptoms', { params: { from: date, to: date, limit: 20 } })
+      .then((res) => {
+        if (!cancelled) setSymptoms(res.data.data.symptoms ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setSymptoms([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [date]);
+
+  const saveMood = async () => {
+    if (!mood) {
+      toast.error('Choose a mood first.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await api.post('/moods', { date, mood, notes: moodNotes || '' });
+      toast.success('Mood saved.');
+      onSaved?.();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteMood = async () => {
+    if (!dayInfo?.moodEntry?.id) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.delete(`/moods/${dayInfo.moodEntry.id}`);
+      toast.success('Mood entry deleted.');
+      setMood(null);
+      setMoodNotes('');
+      onSaved?.();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const savePain = async () => {
+    if (!pain) {
+      toast.error('Choose a pain intensity first.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await api.post('/pain', { date, intensity: pain, notes: painNotes || '' });
+      toast.success('Pain entry saved.');
+      onSaved?.();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deletePain = async () => {
+    if (!dayInfo?.painEntry?.id) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.delete(`/pain/${dayInfo.painEntry.id}`);
+      toast.success('Pain entry deleted.');
+      setPain(null);
+      setPainNotes('');
+      onSaved?.();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const phaseColor = dayInfo?.phase ? PHASE_COLORS[dayInfo.phase] : '#e7e4ee';
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="daily-log-title"
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-start justify-between gap-2">
+          <div>
+            <h2 id="daily-log-title" className="font-display text-xl">{formatDay(date)}</h2>
+            <p className="mt-0.5 text-sm text-ink-soft">
+              {dayInfo?.cycleDay ? `Cycle day ${dayInfo.cycleDay}` : 'Cycle day unknown'}
+              {dayInfo?.phase ? ` · ${PHASE_LABELS[dayInfo.phase]} phase` : ' · Phase unknown'}
+            </p>
+          </div>
+          <div className="flex items-center gap-1">
+            <button type="button" className="btn-ghost !p-2" onClick={() => onNavigate(shiftDay(date, -1))} aria-label="Previous day"><ChevronLeft size={18} /></button>
+            <button type="button" className="btn-ghost !p-2" onClick={() => onNavigate(shiftDay(date, 1))} aria-label="Next day"><ChevronRight size={18} /></button>
+            <button ref={closeRef} type="button" className="btn-ghost !p-2" onClick={onClose} aria-label="Close daily log"><X size={18} /></button>
+          </div>
+        </div>
+
+        <div className="mb-5 flex items-start gap-3 rounded-xl border border-ink/10 p-3" style={{ borderLeft: `4px solid ${phaseColor}` }}>
+          <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: phaseColor }} aria-hidden />
+          <div className="text-sm">
+            <p className="font-medium">
+              {dayInfo?.phase ? `${PHASE_LABELS[dayInfo.phase]} phase` : 'No phase estimate for this date'}
+              <span className="chip ml-2">{statusLabel(dayInfo)}</span>
+              {dayInfo?.isOvulationDay && <span className="chip ml-1">Estimated ovulation day</span>}
+              {dayInfo?.isFertileWindow && !dayInfo?.isOvulationDay && <span className="chip ml-1">Estimated fertile window</span>}
+            </p>
+            <p className="mt-1 text-ink-soft">{dayInfo?.phase ? PHASE_DESCRIPTIONS[dayInfo.phase] : 'Record a period to see phase estimates. Missing periods are not treated as proof that a period did not occur.'}</p>
+          </div>
+        </div>
+
+        {error && <div className="mb-4"><ErrorState message={error} /></div>}
+
+        <div className="space-y-6">
+          <section aria-labelledby="mood-heading">
+            <h3 id="mood-heading" className="mb-2 font-medium">Daily mood</h3>
+            <MoodSelector value={mood} onChange={setMood} disabled={busy} />
+            <div className="mt-3">
+              <Field label="Mood notes (optional)" htmlFor="mood-notes">
+                <textarea id="mood-notes" rows={2} className="input" maxLength={1000} value={moodNotes} onChange={(e) => setMoodNotes(e.target.value)} placeholder="Anything you want to remember about this day…" />
+              </Field>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" onClick={saveMood} disabled={busy || !mood}>
+                {busy && <Loader2 className="animate-spin" size={16} aria-hidden />}
+                {dayInfo?.moodEntry ? 'Update mood' : 'Save mood'}
+              </button>
+              {dayInfo?.moodEntry && (
+                <button type="button" className="btn-secondary text-rose-600" onClick={deleteMood} disabled={busy}>
+                  <Trash2 size={16} aria-hidden /> Delete mood
+                </button>
+              )}
+            </div>
+          </section>
+
+          <section aria-labelledby="pain-heading">
+            <h3 id="pain-heading" className="mb-2 font-medium">Menstrual pain</h3>
+            {isMenstruation ? (
+              <>
+                <PainIntensityMeter value={pain} onChange={setPain} disabled={busy} />
+                <div className="mt-3">
+                  <Field label="Pain notes (optional)" htmlFor="pain-notes">
+                    <textarea id="pain-notes" rows={2} className="input" maxLength={1000} value={painNotes} onChange={(e) => setPainNotes(e.target.value)} placeholder="What helped, what made it worse…" />
+                  </Field>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className="btn-primary" onClick={savePain} disabled={busy || !pain}>
+                    {busy && <Loader2 className="animate-spin" size={16} aria-hidden />}
+                    {dayInfo?.painEntry ? 'Update pain' : 'Save pain'}
+                  </button>
+                  {dayInfo?.painEntry && (
+                    <button type="button" className="btn-secondary text-rose-600" onClick={deletePain} disabled={busy}>
+                      <Trash2 size={16} aria-hidden /> Delete pain
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p className="rounded-xl bg-lavender-50 p-3 text-sm text-ink-soft">
+                The menstrual pain meter is available on days within a recorded period. This date is not inside a recorded period, so pain cannot be recorded here. Existing pain history is preserved if period dates change.
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="sym-heading">
+            <h3 id="sym-heading" className="mb-2 font-medium">Symptoms logged this day</h3>
+            {symptoms.length ? (
+              <ul className="space-y-1 text-sm text-ink-soft">
+                {symptoms.map((s) => (
+                  <li key={s.id}>
+                    <span className="font-medium text-ink">{s.category === 'other' ? s.customName : s.category.replace(/-/g, ' ')}</span> · severity {s.severity}/5
+                    {s.notes && <span className="text-ink-faint"> — {s.notes}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink-soft">No symptoms recorded for this date. You can log symptoms in the Symptom Tracker.</p>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
