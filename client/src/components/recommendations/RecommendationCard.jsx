@@ -4,11 +4,11 @@ import { formatDay } from '../../utils/format';
 
 export default function RecommendationCard({ rec, onSave, onDismiss }) {
   return (
-    <article className="card">
+    <article className="card odd:bg-cream/55 even:bg-sage-50/80">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="chip">{REC_CATEGORY_LABELS[rec.category] || rec.category}</span>
-          <h3 className="mt-2 font-medium">{rec.title}</h3>
+          <h3 className="mt-2 font-display text-xl">{rec.title}</h3>
         </div>
         <div className="flex shrink-0 gap-1">
           {onSave && (

@@ -140,12 +140,12 @@ describe('tracking forms', () => {
   it('symptom form requires a name for "Other" and sends numeric severity', async () => {
     const onSubmit = vi.fn().mockResolvedValue();
     render(<SymptomForm onSubmit={onSubmit} />);
-    await userEvent.selectOptions(screen.getByLabelText('Category'), 'other');
+    await userEvent.click(screen.getByRole('radio', { name: 'Other' }));
     await userEvent.click(screen.getByRole('button', { name: /save symptom/i }));
     expect(await screen.findByText('Name your symptom when choosing "Other"')).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Name this symptom'), 'Headache');
-    await userEvent.selectOptions(screen.getByLabelText(/How strong/), '4');
+    await userEvent.click(screen.getByRole('radio', { name: /^4\s/ }));
     await userEvent.click(screen.getByRole('button', { name: /save symptom/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ category: 'other', customName: 'Headache', severity: 4 })));
   });
@@ -190,9 +190,11 @@ describe('dashboard', () => {
     });
     renderDashboard();
     expect(await screen.findByText(/nothing to show yet/i)).toBeInTheDocument();
-    expect(screen.getByText('Not enough cycle data')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Get to know your cycle' })).toBeInTheDocument();
     expect(screen.getByText('No recent symptoms')).toBeInTheDocument();
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Open mood journal' })).toHaveAttribute('href', '/app/cycles?check-in=today');
+    await userEvent.click(screen.getByRole('button', { name: 'Calm mood' }));
+    expect(screen.getByRole('link', { name: 'Continue check-in' })).toHaveAttribute('href', '/app/cycles?check-in=today');
   });
 
   it('shows an error state with retry when the API fails', async () => {

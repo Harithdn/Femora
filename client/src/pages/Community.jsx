@@ -45,11 +45,12 @@ export default function Community() {
 
   return (
     <>
-      <PageHeader title="Community" description="A text-only space for peer support. Share experiences, not medical advice." />
+      <PageHeader eyebrow="The Femora circle" title="Community" description="A text-only space for peer support. Share experiences, not medical advice." />
       <Guidelines />
       <div className="mb-4"><SafetyReminder /></div>
 
-      <form onSubmit={handleSubmit(create)} noValidate className="card mb-6 space-y-3" aria-label="New post">
+      <form onSubmit={handleSubmit(create)} noValidate className="card mb-6 space-y-3 !bg-cream" aria-label="New post">
+        <h2 className="journal-title">Share with the circle</h2>
         <Field label="Share something" htmlFor="content" error={errors.content?.message}>
           <textarea id="content" rows={3} className="input" placeholder="What’s on your mind? Please don’t share other people’s private information." aria-invalid={!!errors.content}
             {...register('content', { required: 'Write something to post', minLength: { value: 3, message: 'Posts need at least 3 characters' }, maxLength: { value: 3000, message: 'Posts can be up to 3000 characters' } })} />

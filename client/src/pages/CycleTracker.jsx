@@ -1,3 +1,4 @@
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { CalendarDays, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../services/api';
@@ -10,7 +11,7 @@ import CycleTimeline from '../components/tracking/CycleTimeline';
 import DailyLogPanel from '../components/tracking/DailyLogPanel';
 import FertilityInsightsCard from '../components/tracking/FertilityInsightsCard';
 import { CycleLengthChart } from '../components/tracking/Charts';
-import { PHASE_LABELS } from '../utils/cyclePhases';
+import { MOOD_META, PHASE_LABELS } from '../utils/cyclePhases';
 import { formatDay, todayISO } from '../utils/format';
 
 const LIMIT = 10;
@@ -23,7 +24,11 @@ export default function CycleTracker() {
   const phases = useFetch('/cycles/phases');
   const [viewMonth, setViewMonth] = useState(() => todayISO().slice(0, 7));
   const calendar = useFetch('/cycles/calendar', { month: viewMonth });
+  const [params, setParams] = useSearchParams();
   const [selectedDate, setSelectedDate] = useState(null);
+  const activeDate = selectedDate ?? (params.get('check-in') === 'today' ? todayISO() : null);
+  const { state } = useLocation();
+  const [moodDraft, setMoodDraft] = useState(() => Object.hasOwn(MOOD_META, state?.moodDraft) ? state.moodDraft : null);
   const [editing, setEditing] = useState(null); // null | 'new' | cycle
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -64,13 +69,13 @@ export default function CycleTracker() {
   const calendarDays = calendar.data?.days ?? null;
 
   const selectedDayInfo = useMemo(() => {
-    if (!selectedDate || !calendarDays) return null;
-    const inMonth = calendarDays.find((d) => d.date === selectedDate);
+    if (!activeDate || !calendarDays) return null;
+    const inMonth = calendarDays.find((d) => d.date === activeDate);
     if (inMonth) return inMonth;
     // Navigated outside the visible month: build a minimal info object so the
     // panel still opens; the calendar will reload for the new month.
-    return { date: selectedDate, phase: null, cycleDay: null, status: 'unknown', isRecordedMenstruation: false, isOvulationDay: false, isFertileWindow: false, mood: null, pain: null, moodEntry: null, painEntry: null };
-  }, [selectedDate, calendarDays]);
+    return { date: activeDate, phase: null, cycleDay: null, status: 'unknown', isRecordedMenstruation: false, isOvulationDay: false, isFertileWindow: false, mood: null, pain: null, moodEntry: null, painEntry: null };
+  }, [activeDate, calendarDays]);
 
   const navigateToDate = (nextDate) => {
     setSelectedDate(nextDate);
@@ -81,6 +86,7 @@ export default function CycleTracker() {
   return (
     <>
       <PageHeader
+        eyebrow="Your cycle journal" illustrated
         title="Cycle Tracker"
         description="Your calendar is the centre of your cycle: see all four phases, record daily mood and menstrual pain, and explore estimated insights from your own history."
         actions={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Log a period</button>}
@@ -98,20 +104,29 @@ export default function CycleTracker() {
 
       {data && (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Recorded periods" value={stats.recordedPeriods} />
-            <StatTile label="Current cycle day" value={phaseModel?.currentCycle?.cycleDay ?? '—'} sub={phaseModel?.currentPhase?.phase ? `${PHASE_LABELS[phaseModel.currentPhase.phase]} phase` : 'needs a recorded period'} />
-            <StatTile label="Average cycle" value={stats.averageCycleLengthDays ?? '—'} sub={stats.averageCycleLengthDays ? `days (${stats.measuredCycles} cycles)` : 'not enough data yet'} />
-            <StatTile label="Average period" value={stats.averagePeriodDays ?? '—'} sub={stats.averagePeriodDays ? 'days' : 'record end dates to see this'} />
-          </div>
+
+
+          {meta.total === 0 && calendarDays && (
+            <div className="mt-6">
+              <CycleCalendar
+                cycles={cycles}
+                estimate={stats.estimate}
+                calendarDays={calendarDays}
+                selectedDate={activeDate}
+                onSelectDate={setSelectedDate}
+                onMonthChange={setViewMonth}
+                initialMonth={viewMonth}
+              />
+            </div>
+          )}
 
           {meta.total === 0 ? (
-            <EmptyState icon={CalendarDays} title="No periods recorded yet" action={<button className="btn-primary" onClick={() => setEditing('new')}>Log your first period</button>}>
+            <EmptyState icon={CalendarDays} title="Start your cycle journal" action={<button className="btn-primary" onClick={() => setEditing('new')}>Log your first period</button>}>
               Once you have recorded two period start dates we can show your first cycle length. Nothing is estimated until there is enough data. You can still open any date on the calendar to record a mood.
             </EmptyState>
           ) : (
             <>
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
                 <div>
                   {calendar.loading && !calendar.data ? (
                     <Spinner label="Loading calendar…" />
@@ -122,7 +137,7 @@ export default function CycleTracker() {
                       cycles={cycles}
                       estimate={stats.estimate}
                       calendarDays={calendarDays}
-                      selectedDate={selectedDate}
+                      selectedDate={activeDate}
                       onSelectDate={setSelectedDate}
                       onMonthChange={setViewMonth}
                       initialMonth={viewMonth}
@@ -164,19 +179,12 @@ export default function CycleTracker() {
             </>
           )}
 
-          {meta.total === 0 && calendarDays && (
-            <div className="mt-6">
-              <CycleCalendar
-                cycles={cycles}
-                estimate={stats.estimate}
-                calendarDays={calendarDays}
-                selectedDate={selectedDate}
-                onSelectDate={setSelectedDate}
-                onMonthChange={setViewMonth}
-                initialMonth={viewMonth}
-              />
-            </div>
-          )}
+          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatTile label="Recorded periods" value={stats.recordedPeriods} />
+            <StatTile label="Current cycle day" value={phaseModel?.currentCycle?.cycleDay ?? '—'} sub={phaseModel?.currentPhase?.phase ? `${PHASE_LABELS[phaseModel.currentPhase.phase]} phase` : 'needs a recorded period'} />
+            <StatTile label="Average cycle" value={stats.averageCycleLengthDays ?? '—'} sub={stats.averageCycleLengthDays ? `days (${stats.measuredCycles} cycles)` : 'not enough data yet'} />
+            <StatTile label="Average period" value={stats.averagePeriodDays ?? '—'} sub={stats.averagePeriodDays ? 'days' : 'record end dates to see this'} />
+          </div>
 
           {meta.total > 0 && (
             <section className="mt-8" aria-labelledby="history-title">
@@ -209,11 +217,13 @@ export default function CycleTracker() {
         </>
       )}
 
-      {selectedDate && (
+      {activeDate && (calendar.data || !calendar.loading) && (
         <DailyLogPanel
-          date={selectedDate}
+          date={activeDate}
           dayInfo={selectedDayInfo}
-          onClose={() => setSelectedDate(null)}
+          initialMood={activeDate === todayISO() ? moodDraft : null}
+          onMoodSaved={() => setMoodDraft(null)}
+          onClose={() => { setSelectedDate(null); setMoodDraft(null); setParams({}, { replace: true }); }}
           onSaved={() => {
             calendar.reload();
             phases.reload();

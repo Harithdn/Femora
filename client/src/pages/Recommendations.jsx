@@ -33,6 +33,7 @@ export default function Recommendations() {
   return (
     <>
       <PageHeader
+        illustrated eyebrow="Little ways to care for yourself"
         title="Recommendations"
         description="General wellness ideas matched to the preferences you chose, each with the reason it appears."
         actions={<Link to="/app/lifestyle" className="btn-secondary">Update preferences</Link>}

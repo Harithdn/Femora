@@ -1,10 +1,10 @@
 // Shared presentation constants for the four-phase cycle experience.
-// Phase colours match the server engine (server/services/phaseService.js).
+// Presentation palette; the server remains the source of phase dates and statuses.
 export const PHASE_COLORS = {
-  menstruation: '#F4A6B7',
-  follicular: '#B8A5E8',
-  ovulation: '#F4CD79',
-  luteal: '#91C9B5',
+  menstruation: '#F2C6D2',
+  follicular: '#DDD5F0',
+  ovulation: '#F8DDC8',
+  luteal: '#D6E5D5',
 };
 
 export const PHASE_LABELS = {
@@ -41,16 +41,16 @@ export const MOODS = [
 export const MOOD_META = Object.fromEntries(MOODS.map((m) => [m.value, m]));
 
 export const MOOD_COLORS = {
-  happy: '#F4CD79',
-  energetic: '#F4A6B7',
-  calm: '#91C9B5',
-  neutral: '#B8A5E8',
-  anxious: '#7c65b8',
-  irritable: '#b5566a',
-  sad: '#4b6fa3',
-  stressed: '#9f4658',
-  tired: '#8a6f5a',
-  'low-mood': '#5f8a69',
+  happy: '#F8DDC8',
+  energetic: '#F2C6D2',
+  calm: '#D6E5D5',
+  neutral: '#DDD5F0',
+  anxious: '#A690B5',
+  irritable: '#D99BAF',
+  sad: '#B9ADCA',
+  stressed: '#C7859A',
+  tired: '#B18D77',
+  'low-mood': '#8FA790',
 };
 
 export const PAIN_SEVERITY = (n) => {
@@ -61,7 +61,7 @@ export const PAIN_SEVERITY = (n) => {
   return 'Very severe';
 };
 
-export const PAIN_COLORS = ['#91C9B5', '#91C9B5', '#B8A5E8', '#B8A5E8', '#F4CD79', '#F4CD79', '#F4A6B7', '#F4A6B7', '#b5566a', '#9f4658'];
+export const PAIN_COLORS = ['#D6E5D5', '#D6E5D5', '#DDD5F0', '#DDD5F0', '#F8DDC8', '#F8DDC8', '#F2C6D2', '#F2C6D2', '#D99BAF', '#C7859A'];
 
 export const FERTILITY_DISCLAIMER =
   'These dates are estimates based on your recorded menstrual history. They cannot confirm ovulation, predict an individual\u2019s chance of pregnancy, or be used as a contraceptive method. PCOS and irregular cycles can make calendar-based predictions particularly unreliable.';

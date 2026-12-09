@@ -11,13 +11,13 @@ function phaseStyle(dayInfo) {
   const color = PHASE_COLORS[dayInfo.phase];
   if (dayInfo.isRecordedMenstruation) {
     // Recorded menstruation: solid fill.
-    return { backgroundColor: color, color: '#2b2a33' };
+    return { backgroundColor: color, color: '#514343' };
   }
   if (dayInfo.status === 'ongoing') {
-    return { backgroundColor: color, color: '#2b2a33' };
+    return { backgroundColor: color, color: '#514343' };
   }
   // Estimated phases: light tint + dashed border (see legend).
-  return { backgroundColor: `${color}55`, border: `1.5px dashed ${color}`, color: '#2b2a33' };
+  return { backgroundColor: `${color}55`, border: `1.5px dashed #a99a96`, color: '#514343' };
 }
 
 /**
@@ -91,10 +91,10 @@ export default function CycleCalendar({
   };
 
   return (
-    <div className="card">
+    <div className="card bg-cream/55">
       <div className="mb-3 flex items-center justify-between gap-2">
         <button type="button" className="btn-ghost !p-2" onClick={() => move(-1)} aria-label="Previous month"><ChevronLeft size={18} /></button>
-        <h2 className="font-medium" aria-live="polite">{title}</h2>
+        <h2 className="font-display text-lg sm:text-2xl" aria-live="polite">{title}</h2>
         <div className="flex items-center gap-1">
           <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={goToday}>Today</button>
           <button type="button" className="btn-ghost !p-2" onClick={() => move(1)} aria-label="Next month"><ChevronRight size={18} /></button>
@@ -133,8 +133,8 @@ export default function CycleCalendar({
 
           const style = byDate ? phaseStyle(info) : {};
           const className = byDate
-            ? 'relative grid aspect-square place-items-center rounded-lg text-sm'
-            : `grid aspect-square place-items-center rounded-lg text-sm ${isRec ? 'bg-rose-500 font-medium text-white' : isEstLegacy ? 'border border-dashed border-rose-500 text-rose-700' : 'text-ink-soft'}`;
+            ? 'relative grid min-h-10 place-items-center rounded-xl bg-paper text-sm sm:aspect-[1.2]'
+            : `grid min-h-10 place-items-center rounded-xl bg-paper text-sm sm:aspect-[1.2] ${isRec ? '!bg-rose-100 font-medium text-rose-700' : isEstLegacy ? 'border border-dashed border-rose-500 text-rose-700' : 'text-ink-soft'}`;
 
           const inner = (
             <>

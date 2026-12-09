@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Activity, BookOpen, CalendarDays, Sparkles, Stethoscope, Users } from 'lucide-react';
-import { Notice } from '../components/common/ui';
+import { Botanical, Notice } from '../components/common/ui';
 
 const highlights = [
   [CalendarDays, 'Cycle tracking', 'Record periods, see your own cycle lengths and history in a calendar.'],
@@ -14,8 +14,9 @@ const highlights = [
 export default function Landing() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
-        <div className="max-w-2xl">
+      <section className="relative isolate mx-auto max-w-6xl overflow-hidden px-5 py-16 sm:py-24">
+        <Botanical className="absolute -right-14 top-7 -z-10 w-72 opacity-30 lg:right-0 lg:top-0 lg:w-[30rem] lg:opacity-100" />
+        <div className="max-w-2xl lg:max-w-[56%]">
           <p className="chip mb-4">Self-management & community support</p>
           <h1 className="font-display text-4xl leading-tight sm:text-6xl">A calmer way to keep track of PCOS-related health.</h1>
           <p className="mt-5 text-lg text-ink-soft">
@@ -29,14 +30,14 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="border-y border-ink/10 bg-white">
+      <section className="border-y border-ink/10 bg-cream/60">
         <div className="mx-auto grid max-w-6xl gap-4 px-4 py-14 sm:grid-cols-2 lg:grid-cols-3">
           {highlights.map(([Icon, title, text]) => (
             <div key={title} className="rounded-2xl border border-ink/10 bg-canvas p-5">
               <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-lavender-100 text-lavender-600">
                 <Icon size={20} aria-hidden />
               </div>
-              <h2 className="font-medium">{title}</h2>
+              <h2 className="font-display text-xl">{title}</h2>
               <p className="mt-1 text-sm text-ink-soft">{text}</p>
             </div>
           ))}

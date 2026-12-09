@@ -1,21 +1,22 @@
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Cell, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CATEGORY_COLORS, SYMPTOM_LABELS } from '../../utils/labels';
 import { formatShortDay } from '../../utils/format';
 import { MOOD_COLORS, MOOD_META, PHASE_COLORS, PHASE_LABELS } from '../../utils/cyclePhases';
 
-const axis = { fontSize: 12, fill: '#55535f' };
-const grid = '#e7e4ee';
+const axis = { fontSize: 12, fill: '#695a57' };
+const grid = '#eee1da';
+const tooltipStyle = { backgroundColor: '#fffefc', border: '1px solid #eee1da', borderRadius: 14, color: '#514343', fontSize: 12, whiteSpace: 'normal' };
 
 export function CycleLengthChart({ data }) {
   return (
     <div className="h-64 w-full" role="img" aria-label="Line chart of recorded cycle lengths in days">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
-          <CartesianGrid stroke={grid} vertical={false} />
-          <XAxis dataKey="startDate" tickFormatter={formatShortDay} tick={axis} minTickGap={24} />
-          <YAxis tick={axis} allowDecimals={false} domain={[0, (max) => Math.max(40, max + 5)]} label={{ value: 'Days', angle: -90, position: 'insideLeft', style: axis, offset: 18 }} />
-          <Tooltip labelFormatter={formatShortDay} formatter={(v) => [`${v} days`, 'Cycle length']} />
-          <Line type="monotone" dataKey="cycleLengthDays" stroke="#6a54a6" strokeWidth={2} dot={{ r: 3 }} name="Cycle length" />
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" vertical={false} />
+          <XAxis axisLine={false} tickLine={false} dataKey="startDate" tickFormatter={formatShortDay} tick={axis} minTickGap={24} />
+          <YAxis axisLine={false} tickLine={false} tick={axis} allowDecimals={false} domain={[0, (max) => Math.max(40, max + 5)]} label={{ value: 'Days', angle: -90, position: 'insideLeft', style: axis, offset: 18 }} />
+          <Tooltip contentStyle={tooltipStyle} labelFormatter={formatShortDay} formatter={(v) => [`${v} days`, 'Cycle length']} />
+          <Line isAnimationActive={false} type="monotone" dataKey="cycleLengthDays" stroke="#80678e" strokeWidth={2} dot={{ r: 3 }} name="Cycle length" />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -27,11 +28,11 @@ export function PeriodLengthChart({ data }) {
     <div className="h-56 w-full" role="img" aria-label="Bar chart of period duration in days">
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
-          <CartesianGrid stroke={grid} vertical={false} />
-          <XAxis dataKey="startDate" tickFormatter={formatShortDay} tick={axis} minTickGap={24} />
-          <YAxis tick={axis} allowDecimals={false} domain={[0, (max) => Math.max(7, max + 1)]} label={{ value: 'Days', angle: -90, position: 'insideLeft', style: axis, offset: 18 }} />
-          <Tooltip labelFormatter={formatShortDay} formatter={(v) => [`${v} days`, 'Period duration']} />
-          <Bar dataKey="periodDays" fill="#b5566a" radius={[4, 4, 0, 0]} name="Period duration" />
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" vertical={false} />
+          <XAxis axisLine={false} tickLine={false} dataKey="startDate" tickFormatter={formatShortDay} tick={axis} minTickGap={24} />
+          <YAxis axisLine={false} tickLine={false} tick={axis} allowDecimals={false} domain={[0, (max) => Math.max(7, max + 1)]} label={{ value: 'Days', angle: -90, position: 'insideLeft', style: axis, offset: 18 }} />
+          <Tooltip contentStyle={tooltipStyle} labelFormatter={formatShortDay} formatter={(v) => [`${v} days`, 'Period duration']} />
+          <Bar isAnimationActive={false} dataKey="periodDays" fill="#D99BAF" radius={[8, 8, 0, 0]} name="Period duration" />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -44,11 +45,11 @@ export function SymptomFrequencyChart({ data }) {
     <div className="w-full" style={{ height: Math.max(180, rows.length * 38 + 40) }} role="img" aria-label="Bar chart of how many times each symptom was logged">
       <ResponsiveContainer>
         <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-          <CartesianGrid stroke={grid} horizontal={false} />
-          <XAxis type="number" tick={axis} allowDecimals={false} label={{ value: 'Entries logged', position: 'insideBottom', offset: -2, style: axis }} />
-          <YAxis type="category" dataKey="label" tick={axis} width={130} />
-          <Tooltip formatter={(v, _n, p) => [`${v} (avg. severity ${p.payload.averageSeverity}/5)`, 'Entries']} />
-          <Bar dataKey="count" fill="#5f8a69" radius={[0, 4, 4, 0]} name="Entries" />
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" horizontal={false} />
+          <XAxis axisLine={false} tickLine={false} type="number" tick={axis} allowDecimals={false} label={{ value: 'Entries logged', position: 'insideBottom', offset: -2, style: axis }} />
+          <YAxis axisLine={false} tickLine={false} type="category" dataKey="label" tick={axis} width={100} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(v, _n, p) => [`${v} (avg. severity ${p.payload.averageSeverity}/5)`, 'Entries']} />
+          <Bar isAnimationActive={false} dataKey="count" fill="#9ab49c" radius={[0, 8, 8, 0]} name="Entries" />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -67,16 +68,16 @@ export function SeverityTrendChart({ rows, categories, periodStarts = [] }) {
     <div className="h-72 w-full" role="img" aria-label="Line chart of weekly average symptom severity, with recorded period start dates marked">
       <ResponsiveContainer>
         <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
-          <CartesianGrid stroke={grid} vertical={false} />
-          <XAxis dataKey="weekStart" tickFormatter={formatShortDay} tick={axis} minTickGap={24} />
-          <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={axis} label={{ value: 'Avg. severity (1–5)', angle: -90, position: 'insideLeft', style: axis, offset: 22 }} />
-          <Tooltip labelFormatter={(l) => `Week of ${formatShortDay(l)}`} />
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" vertical={false} />
+          <XAxis axisLine={false} tickLine={false} dataKey="weekStart" tickFormatter={formatShortDay} tick={axis} minTickGap={24} />
+          <YAxis axisLine={false} tickLine={false} domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={axis} label={{ value: 'Avg. severity (1–5)', angle: -90, position: 'insideLeft', style: axis, offset: 22 }} />
+          <Tooltip contentStyle={tooltipStyle} labelFormatter={(l) => `Week of ${formatShortDay(l)}`} />
           <Legend formatter={(v) => SYMPTOM_LABELS[v] || v} wrapperStyle={{ fontSize: 12 }} />
           {categories.map((c) => (
-            <Line key={c} type="monotone" dataKey={c} name={c} stroke={CATEGORY_COLORS[c] || '#7a7885'} strokeWidth={2} dot={{ r: 3 }} connectNulls />
+            <Line isAnimationActive={false} key={c} type="monotone" dataKey={c} name={c} stroke={CATEGORY_COLORS[c] || '#756663'} strokeWidth={2} dot={{ r: 3 }} connectNulls />
           ))}
           {[...new Set(periodStarts.map(weekOf))].filter((w) => weeks.has(w)).map((w) => (
-            <ReferenceLine key={w} x={w} stroke="#b5566a" strokeDasharray="4 4" />
+            <ReferenceLine key={w} x={w} stroke="#a4657d" strokeDasharray="4 4" />
           ))}
         </LineChart>
       </ResponsiveContainer>
@@ -91,13 +92,13 @@ export function MoodDistributionChart({ data }) {
     <div className="w-full" style={{ height: Math.max(180, rows.length * 38 + 40) }} role="img" aria-label="Bar chart of mood frequency">
       <ResponsiveContainer>
         <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-          <CartesianGrid stroke={grid} horizontal={false} />
-          <XAxis type="number" tick={axis} allowDecimals={false} label={{ value: 'Days recorded', position: 'insideBottom', offset: -2, style: axis }} />
-          <YAxis type="category" dataKey="label" tick={axis} width={130} />
-          <Tooltip formatter={(v) => [`${v} day${v === 1 ? '' : 's'}`, 'Recorded']} />
-          <Bar dataKey="count" radius={[0, 4, 4, 0]} name="Days recorded">
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" horizontal={false} />
+          <XAxis axisLine={false} tickLine={false} type="number" tick={axis} allowDecimals={false} label={{ value: 'Days recorded', position: 'insideBottom', offset: -2, style: axis }} />
+          <YAxis axisLine={false} tickLine={false} type="category" dataKey="label" tick={axis} width={100} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} day${v === 1 ? '' : 's'}`, 'Recorded']} />
+          <Bar isAnimationActive={false} dataKey="count" radius={[0, 8, 8, 0]} name="Days recorded">
             {rows.map((r) => (
-              <Bar key={r.mood} fill={MOOD_COLORS[r.mood] || '#7a7885'} />
+              <Cell key={r.mood} fill={MOOD_COLORS[r.mood] || '#756663'} />
             ))}
           </Bar>
         </BarChart>
@@ -120,13 +121,13 @@ export function MoodByPhaseChart({ phaseDistribution }) {
     <div className="h-64 w-full" role="img" aria-label="Stacked bar chart of mood distribution by cycle phase">
       <ResponsiveContainer>
         <BarChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
-          <CartesianGrid stroke={grid} vertical={false} />
-          <XAxis dataKey="phase" tick={axis} />
-          <YAxis tick={axis} allowDecimals={false} label={{ value: 'Days recorded', angle: -90, position: 'insideLeft', style: axis, offset: 18 }} />
-          <Tooltip />
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" vertical={false} />
+          <XAxis axisLine={false} tickLine={false} dataKey="phase" tick={axis} />
+          <YAxis axisLine={false} tickLine={false} tick={axis} allowDecimals={false} label={{ value: 'Days recorded', angle: -90, position: 'insideLeft', style: axis, offset: 18 }} />
+          <Tooltip contentStyle={tooltipStyle} />
           <Legend formatter={(v) => MOOD_META[v]?.label || v} wrapperStyle={{ fontSize: 12 }} />
           {moods.map((m) => (
-            <Bar key={m} dataKey={m} stackId="mood" fill={MOOD_COLORS[m] || '#7a7885'} name={m} />
+            <Bar isAnimationActive={false} key={m} dataKey={m} stackId="mood" fill={MOOD_COLORS[m] || '#756663'} name={m} />
           ))}
         </BarChart>
       </ResponsiveContainer>
@@ -140,11 +141,11 @@ export function PainTrendChart({ data }) {
     <div className="h-64 w-full" role="img" aria-label="Line chart of menstrual pain intensity over time">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
-          <CartesianGrid stroke={grid} vertical={false} />
-          <XAxis dataKey="date" tickFormatter={formatShortDay} tick={axis} minTickGap={24} />
-          <YAxis domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tick={axis} label={{ value: 'Pain (1–10)', angle: -90, position: 'insideLeft', style: axis, offset: 22 }} />
-          <Tooltip labelFormatter={formatShortDay} formatter={(v) => [`${v} / 10`, 'Pain intensity']} />
-          <Line type="monotone" dataKey="intensity" stroke="#b5566a" strokeWidth={2} dot={{ r: 3 }} name="Pain intensity" connectNulls />
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" vertical={false} />
+          <XAxis axisLine={false} tickLine={false} dataKey="date" tickFormatter={formatShortDay} tick={axis} minTickGap={24} />
+          <YAxis axisLine={false} tickLine={false} domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tick={axis} label={{ value: 'Pain (1–10)', angle: -90, position: 'insideLeft', style: axis, offset: 22 }} />
+          <Tooltip contentStyle={tooltipStyle} labelFormatter={formatShortDay} formatter={(v) => [`${v} / 10`, 'Pain intensity']} />
+          <Line isAnimationActive={false} type="monotone" dataKey="intensity" stroke="#a4657d" strokeWidth={2} dot={{ r: 3 }} name="Pain intensity" connectNulls />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -158,11 +159,11 @@ export function PainPerCycleChart({ data }) {
     <div className="h-56 w-full" role="img" aria-label="Bar chart of average menstrual pain per recorded cycle">
       <ResponsiveContainer>
         <BarChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
-          <CartesianGrid stroke={grid} vertical={false} />
-          <XAxis dataKey="label" tick={axis} minTickGap={16} />
-          <YAxis domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tick={axis} label={{ value: 'Avg. pain (1–10)', angle: -90, position: 'insideLeft', style: axis, offset: 22 }} />
-          <Tooltip formatter={(v, _n, p) => [`Avg ${v} / 10 (max ${p.payload.max}, ${p.payload.count} day${p.payload.count === 1 ? '' : 's'})`, 'Average pain']} />
-          <Bar dataKey="average" fill="#F4A6B7" radius={[4, 4, 0, 0]} name="Average pain" />
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" vertical={false} />
+          <XAxis axisLine={false} tickLine={false} dataKey="label" tick={axis} minTickGap={16} />
+          <YAxis axisLine={false} tickLine={false} domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tick={axis} label={{ value: 'Avg. pain (1–10)', angle: -90, position: 'insideLeft', style: axis, offset: 22 }} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(v, _n, p) => [`Avg ${v} / 10 (max ${p.payload.max}, ${p.payload.count} day${p.payload.count === 1 ? '' : 's'})`, 'Average pain']} />
+          <Bar isAnimationActive={false} dataKey="average" fill="#D99BAF" radius={[8, 8, 0, 0]} name="Average pain" />
         </BarChart>
       </ResponsiveContainer>
     </div>

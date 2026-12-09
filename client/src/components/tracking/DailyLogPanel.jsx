@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, Trash2, X } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
@@ -21,10 +22,10 @@ function statusLabel(dayInfo) {
  * Daily logging panel for a selected calendar date.
  * Props: date, dayInfo (calendar day object), onClose, onSaved, onNavigate(date)
  */
-export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavigate }) {
+export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onSaved, onMoodSaved, onNavigate }) {
   const toast = useToast();
-  const closeRef = useRef(null);
-  const [mood, setMood] = useState(dayInfo?.moodEntry?.mood ?? null);
+  const panel = useRef(null);
+  const [mood, setMood] = useState(initialMood ?? dayInfo?.moodEntry?.mood ?? null);
   const [moodNotes, setMoodNotes] = useState(dayInfo?.moodEntry?.notes ?? '');
   const [pain, setPain] = useState(dayInfo?.painEntry?.intensity ?? null);
   const [painNotes, setPainNotes] = useState(dayInfo?.painEntry?.notes ?? '');
@@ -35,23 +36,18 @@ export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavig
   const isMenstruation = !!dayInfo?.isRecordedMenstruation;
 
   useEffect(() => {
-    setMood(dayInfo?.moodEntry?.mood ?? null);
+    setMood(initialMood ?? dayInfo?.moodEntry?.mood ?? null);
     setMoodNotes(dayInfo?.moodEntry?.notes ?? '');
     setPain(dayInfo?.painEntry?.intensity ?? null);
     setPainNotes(dayInfo?.painEntry?.notes ?? '');
     setError('');
-  }, [date, dayInfo]);
+  }, [date, dayInfo, initialMood]);
 
   useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft') onNavigate(shiftDay(date, -1));
-      if (e.key === 'ArrowRight') onNavigate(shiftDay(date, 1));
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [date, onClose, onNavigate]);
+    const dialog = panel.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,6 +74,7 @@ export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavig
     try {
       await api.post('/moods', { date, mood, notes: moodNotes || '' });
       toast.success('Mood saved.');
+      onMoodSaved?.();
       onSaved?.();
     } catch (err) {
       setError(getErrorMessage(err));
@@ -141,17 +138,15 @@ export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavig
   const phaseColor = dayInfo?.phase ? PHASE_COLORS[dayInfo.phase] : '#e7e4ee';
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="daily-log-title"
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <dialog ref={panel} aria-labelledby="daily-log-title"
+      className="fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-paper text-ink shadow-xl backdrop:bg-ink/40 sm:inset-y-0 sm:m-auto sm:rounded-2xl"
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div className="p-4 sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-2">
           <div>
-            <h2 id="daily-log-title" className="font-display text-xl">{formatDay(date)}</h2>
+            <h2 id="daily-log-title" className="font-display text-2xl">{formatDay(date)}</h2>
             <p className="mt-0.5 text-sm text-ink-soft">
               {dayInfo?.cycleDay ? `Cycle day ${dayInfo.cycleDay}` : 'Cycle day unknown'}
               {dayInfo?.phase ? ` · ${PHASE_LABELS[dayInfo.phase]} phase` : ' · Phase unknown'}
@@ -160,7 +155,7 @@ export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavig
           <div className="flex items-center gap-1">
             <button type="button" className="btn-ghost !p-2" onClick={() => onNavigate(shiftDay(date, -1))} aria-label="Previous day"><ChevronLeft size={18} /></button>
             <button type="button" className="btn-ghost !p-2" onClick={() => onNavigate(shiftDay(date, 1))} aria-label="Next day"><ChevronRight size={18} /></button>
-            <button ref={closeRef} type="button" className="btn-ghost !p-2" onClick={onClose} aria-label="Close daily log"><X size={18} /></button>
+            <button autoFocus type="button" className="btn-ghost !p-2" onClick={onClose} aria-label="Close daily log"><X size={18} /></button>
           </div>
         </div>
 
@@ -180,8 +175,9 @@ export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavig
         {error && <div className="mb-4"><ErrorState message={error} /></div>}
 
         <div className="space-y-6">
+          <Link to="/app/symptoms?entry=new" className="btn-secondary">Open symptom journal</Link>
           <section aria-labelledby="mood-heading">
-            <h3 id="mood-heading" className="mb-2 font-medium">Daily mood</h3>
+            <h3 id="mood-heading" className="mb-2 font-display text-xl">Daily mood</h3>
             <MoodSelector value={mood} onChange={setMood} disabled={busy} />
             <div className="mt-3">
               <Field label="Mood notes (optional)" htmlFor="mood-notes">
@@ -202,7 +198,7 @@ export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavig
           </section>
 
           <section aria-labelledby="pain-heading">
-            <h3 id="pain-heading" className="mb-2 font-medium">Menstrual pain</h3>
+            <h3 id="pain-heading" className="mb-2 font-display text-xl">Menstrual pain</h3>
             {isMenstruation ? (
               <>
                 <PainIntensityMeter value={pain} onChange={setPain} disabled={busy} />
@@ -231,7 +227,7 @@ export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavig
           </section>
 
           <section aria-labelledby="sym-heading">
-            <h3 id="sym-heading" className="mb-2 font-medium">Symptoms logged this day</h3>
+            <h3 id="sym-heading" className="mb-2 font-display text-xl">Symptoms logged this day</h3>
             {symptoms.length ? (
               <ul className="space-y-1 text-sm text-ink-soft">
                 {symptoms.map((s) => (
@@ -247,6 +243,6 @@ export default function DailyLogPanel({ date, dayInfo, onClose, onSaved, onNavig
           </section>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

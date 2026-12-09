@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { Activity, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../services/api';
@@ -11,12 +12,13 @@ import { formatDateTime } from '../utils/format';
 const LIMIT = 10;
 
 export default function SymptomTracker() {
+  const [query] = useSearchParams();
   const toast = useToast();
   const [filters, setFilters] = useState({ category: '', from: '', to: '' });
   const [page, setPage] = useState(1);
   const params = { page, limit: LIMIT, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) };
   const { data, meta, loading, error, reload } = useFetch('/symptoms', params);
-  const [editing, setEditing] = useState(null);
+  const [editing, setEditing] = useState(() => query.get('entry') === 'new' ? 'new' : null);
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -52,6 +54,7 @@ export default function SymptomTracker() {
   return (
     <>
       <PageHeader
+        eyebrow="Your symptom journal"
         title="Symptom Tracker"
         description="Log how you feel. Entries are your own observations on a 1–5 scale, not clinical measurements."
         actions={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Log a symptom</button>}

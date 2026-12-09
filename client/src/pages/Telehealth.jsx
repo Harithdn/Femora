@@ -7,9 +7,9 @@ export default function Telehealth() {
   const { data, loading, error, reload } = useFetch('/telehealth/providers');
   return (
     <>
-      <PageHeader title="Telehealth" description="Links to external healthcare services. Femora does not provide consultations or book appointments itself." />
+      <PageHeader eyebrow="Finding professional support" title="Telehealth" description="Links to external healthcare services. Femora does not provide consultations or book appointments itself." />
       <div className="mb-6">
-        <Notice title="External services">
+        <Notice tone="calm" title="Before you visit a provider">
           Everything on this page is run by independent third parties. Clicking “Book or consult” opens the provider’s own website, where booking, payment, privacy and care are governed by that provider’s terms. No appointment is made until you complete booking there.
         </Notice>
       </div>
@@ -23,8 +23,9 @@ export default function Telehealth() {
       <div className="grid gap-4 md:grid-cols-2">
         {data?.providers.map((p) => (
           <article key={p.id} className="card">
+            <Stethoscope className="mb-3 text-lavender-700" size={23} aria-hidden />
             <span className="chip">External service · verified {formatDay(p.lastVerifiedAt)}</span>
-            <h2 className="mt-2 font-medium">{p.name}</h2>
+            <h2 className="mt-2 font-display text-xl">{p.name}</h2>
             <p className="text-sm text-ink-faint">{p.specialty}</p>
             <p className="mt-2 text-sm text-ink-soft">{p.description}</p>
             <a className="btn-primary mt-4" href={p.bookingUrl} target="_blank" rel="noopener noreferrer">

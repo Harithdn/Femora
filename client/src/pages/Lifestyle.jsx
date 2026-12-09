@@ -17,14 +17,15 @@ export default function Lifestyle() {
 
   return (
     <>
-      <PageHeader title="Diet & Lifestyle" description="Tell us a little about your routine and goals. We use simple, visible rules to choose general wellness suggestions." />
+      <PageHeader illustrated eyebrow="The rhythms of everyday life" title="Diet & Lifestyle" description="Tell us a little about your routine and goals. We use simple, visible rules to choose general wellness suggestions." />
       <div className="mb-6">
         <Notice title="How this works">
           Suggestions are matched from a curated list using the choices below — there’s no hidden algorithm and no machine learning. They are general educational guidance, not a diet or treatment plan.
           {' '}<Link to="/app/recommendations" className="font-medium underline">View your suggestions</Link>.
         </Notice>
       </div>
-      <div className="card">
+      <div className="card max-w-3xl">
+        <h2 className="journal-title mb-4">Your routine and goals</h2>
         <PreferencesForm wellness={user.wellness} onSubmit={save} />
       </div>
     </>

@@ -48,22 +48,30 @@ export default function SymptomForm({ initial, onSubmit, onCancel }) {
     <form onSubmit={handleSubmit(submit)} noValidate className="space-y-4" aria-label="Symptom entry">
       {error && <ErrorState message={error} />}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Category" htmlFor="category">
-          <select id="category" className="input" {...register('category')}>
-            {Object.entries(SYMPTOM_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </Field>
+        <fieldset className="sm:col-span-2">
+          <legend className="label">Category</legend>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+            {Object.entries(SYMPTOM_LABELS).map(([key, label]) => <label key={key} className="picker">
+              <input type="radio" value={key} className="sr-only" {...register('category')} />{label}
+            </label>)}
+          </div>
+        </fieldset>
         {category === 'other' && (
           <Field label="Name this symptom" htmlFor="customName" error={errors.customName?.message}>
             <input id="customName" className="input" maxLength={60} aria-invalid={!!errors.customName}
               {...register('customName', { validate: (v) => v.trim().length > 0 || 'Name your symptom when choosing "Other"' })} />
           </Field>
         )}
-        <Field label="How strong was it? (self-reported, 1–5)" htmlFor="severity" error={errors.severity?.message}>
-          <select id="severity" className="input" {...register('severity', { required: 'Choose a severity' })}>
-            {ratingOptions(SEVERITY_LABELS)}
-          </select>
-        </Field>
+        <fieldset className="sm:col-span-2">
+          <legend className="label">How strong was it? (self-reported, 1–5)</legend>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {[1, 2, 3, 4, 5].map((n) => <label className="picker" key={n}>
+              <input type="radio" className="sr-only" value={n} {...register('severity', { required: 'Choose a severity' })} />
+              <span className="font-display text-lg">{n}</span>{SEVERITY_LABELS[n]}
+            </label>)}
+          </div>
+          {errors.severity && <p role="alert" className="field-error">{errors.severity.message}</p>}
+        </fieldset>
         <Field label="Date and time" htmlFor="recordedAt" error={errors.recordedAt?.message}>
           <input id="recordedAt" type="datetime-local" max={nowLocalInput()} className="input" aria-invalid={!!errors.recordedAt}
             {...register('recordedAt', {

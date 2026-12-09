@@ -3,14 +3,13 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Field, ErrorState } from '../components/common/ui';
+import { Field, ErrorState, PageHeader } from '../components/common/ui';
 import { getErrorMessage, getFieldErrors } from '../services/api';
 
 function Shell({ title, subtitle, children }) {
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <h1 className="font-display text-3xl">{title}</h1>
-      <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
+      <PageHeader title={title} description={subtitle} />
       <div className="card mt-6">{children}</div>
     </div>
   );
@@ -41,7 +40,7 @@ export function Login() {
   };
 
   return (
-    <Shell title="Welcome back" subtitle="Log in to your private dashboard.">
+    <Shell title="Welcome back" subtitle="Log in to your private wellness journal.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {error && <ErrorState message={error} />}
         <Field label="Email" htmlFor="email" error={errors.email?.message}>

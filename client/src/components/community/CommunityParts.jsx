@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Flag, Hand, Heart, Lightbulb, MessageCircle } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { Notice } from '../common/ui';
+import { Avatar, Notice } from '../common/ui';
 import { REPORT_REASONS } from '../../utils/labels';
 import { timeAgo } from '../../utils/format';
 
@@ -106,7 +106,7 @@ export function PostCard({ post, onReactions }) {
   return (
     <article className="card">
       <header className="flex items-center justify-between gap-2 text-xs text-ink-faint">
-        <span><strong className="text-sm text-ink">{post.displayName}</strong> · {timeAgo(post.createdAt)}{post.edited ? ' · edited' : ''}</span>
+        <div className="flex min-w-0 items-center gap-3"><Avatar name={post.displayName} /><div className="break-all"><strong className="block text-sm text-ink">{post.displayName}</strong>{timeAgo(post.createdAt)}{post.edited ? ' · edited' : ''}</div></div>
         {!post.isMine && <ReportButton contentType="post" contentId={post.id} />}
       </header>
       <p className="mt-2 whitespace-pre-line break-words text-sm">{post.content}</p>
