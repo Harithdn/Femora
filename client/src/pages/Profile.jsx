@@ -4,11 +4,13 @@ import { useForm } from 'react-hook-form';
 import { api, getErrorMessage, unwrap } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useDemoGuard } from '../hooks/useDemoGuard';
 import { ErrorState, Field, Notice, PageHeader } from '../components/common/ui';
 
 export default function Profile() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, isDemo } = useAuth();
   const toast = useToast();
+  const guard = useDemoGuard();
   const navigate = useNavigate();
   const [delOpen, setDelOpen] = useState(false);
   const [delError, setDelError] = useState('');
@@ -18,6 +20,8 @@ export default function Profile() {
   const del = useForm();
 
   const saveProfile = async (v) => {
+    const { blocked } = await guard(async () => {});
+    if (blocked) return;
     try {
       const res = await api.patch('/users/me', { displayName: v.displayName, dateOfBirth: v.dateOfBirth || null });
       setUser(unwrap(res).user);
@@ -26,6 +30,8 @@ export default function Profile() {
   };
 
   const changePw = async (v) => {
+    const { blocked } = await guard(async () => {});
+    if (blocked) return;
     try {
       await api.patch('/users/me/password', { currentPassword: v.currentPassword, newPassword: v.newPassword });
       pw.reset();
@@ -34,6 +40,8 @@ export default function Profile() {
   };
 
   const deleteAccount = async (v) => {
+    const { blocked } = await guard(async () => {});
+    if (blocked) return;
     setDelError('');
     try {
       await api.delete('/users/me', { data: { password: v.password } });
@@ -44,7 +52,32 @@ export default function Profile() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Your private space" title="Profile & Settings" description={`Signed in as ${user.email}`} />
+      <PageHeader
+        eyebrow={isDemo ? 'Sample profile' : 'Your private space'}
+        title="Profile & Settings"
+        description={isDemo ? `${user.displayName} · fictional demo account (no password, no email verification)` : `Signed in as ${user.email}`}
+      />
+
+      {isDemo && (
+        <div className="card-lavender mb-5 !p-4">
+          <h2 className="journal-title">About this demo account</h2>
+          <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+            <div><dt className="text-xs text-ink-soft">Name</dt><dd className="font-medium">{user.displayName}</dd></div>
+            <div><dt className="text-xs text-ink-soft">Age</dt><dd className="font-medium">{user.age} (hypothetical)</dd></div>
+            <div><dt className="text-xs text-ink-soft">Account type</dt><dd className="font-medium">Demo Account</dd></div>
+            <div><dt className="text-xs text-ink-soft">Context</dt><dd className="font-medium">PCOS wellness journey · 12 months</dd></div>
+          </dl>
+          <p className="mt-3 text-xs text-ink-soft">
+            This profile is fictional sample content. It has no password, no email verification and no access to any real
+            account. Profile editing and password controls are disabled while you explore.
+          </p>
+          {(user.context || []).length > 0 && (
+            <ul className="mt-2 list-disc pl-5 text-xs text-ink-soft">
+              {user.context.map((line) => <li key={line}>{line}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
       <section className="card" aria-labelledby="p-prof">
@@ -76,7 +109,7 @@ export default function Profile() {
       </section>
 
       </div>
-      <section className="card max-w-2xl border-rose-100 !bg-rose-50/50" aria-labelledby="p-del">
+      <section className="card max-w-2xl !bg-surface-blush border-rose-100" aria-labelledby="p-del">
         <h2 id="p-del" className="mb-2 journal-title !text-rose-700">Delete account</h2>
         <p className="text-sm text-ink-soft">Permanently deletes your account and everything linked to it: cycle and symptom records, preferences, saved items, bookmarks, community posts, comments and reactions. This cannot be undone.</p>
         {!delOpen ? (

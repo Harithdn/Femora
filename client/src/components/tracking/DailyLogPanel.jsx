@@ -2,7 +2,10 @@ import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, Trash2, X } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
+import { demoGet } from '../../services/demoApi';
 import { useToast } from '../../context/ToastContext';
+import { useDemoGuard } from '../../hooks/useDemoGuard';
+import { useAuth } from '../../context/AuthContext';
 import { ErrorState, Field } from '../common/ui';
 import MoodSelector from './MoodSelector';
 import PainIntensityMeter from './PainIntensityMeter';
@@ -24,6 +27,8 @@ function statusLabel(dayInfo) {
  */
 export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onSaved, onMoodSaved, onNavigate }) {
   const toast = useToast();
+  const guard = useDemoGuard();
+  const { isDemo } = useAuth();
   const panel = useRef(null);
   const [mood, setMood] = useState(initialMood ?? dayInfo?.moodEntry?.mood ?? null);
   const [moodNotes, setMoodNotes] = useState(dayInfo?.moodEntry?.notes ?? '');
@@ -51,8 +56,11 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .get('/symptoms', { params: { from: date, to: date, limit: 20 } })
+    // In demo mode the same query is served from the read-only demo fixtures.
+    const request = isDemo
+      ? demoGet('/symptoms', { from: date, to: date, limit: 20 })
+      : api.get('/symptoms', { params: { from: date, to: date, limit: 20 } });
+    request
       .then((res) => {
         if (!cancelled) setSymptoms(res.data.data.symptoms ?? []);
       })
@@ -62,7 +70,7 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
     return () => {
       cancelled = true;
     };
-  }, [date]);
+  }, [date, isDemo]);
 
   const saveMood = async () => {
     if (!mood) {
@@ -72,10 +80,12 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
     setBusy(true);
     setError('');
     try {
-      await api.post('/moods', { date, mood, notes: moodNotes || '' });
-      toast.success('Mood saved.');
-      onMoodSaved?.();
-      onSaved?.();
+      await guard(async () => {
+        await api.post('/moods', { date, mood, notes: moodNotes || '' });
+        toast.success('Mood saved.');
+        onMoodSaved?.();
+        onSaved?.();
+      });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -88,11 +98,13 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
     setBusy(true);
     setError('');
     try {
-      await api.delete(`/moods/${dayInfo.moodEntry.id}`);
-      toast.success('Mood entry deleted.');
-      setMood(null);
-      setMoodNotes('');
-      onSaved?.();
+      await guard(async () => {
+        await api.delete(`/moods/${dayInfo.moodEntry.id}`);
+        toast.success('Mood entry deleted.');
+        setMood(null);
+        setMoodNotes('');
+        onSaved?.();
+      });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -108,9 +120,11 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
     setBusy(true);
     setError('');
     try {
-      await api.post('/pain', { date, intensity: pain, notes: painNotes || '' });
-      toast.success('Pain entry saved.');
-      onSaved?.();
+      await guard(async () => {
+        await api.post('/pain', { date, intensity: pain, notes: painNotes || '' });
+        toast.success('Pain entry saved.');
+        onSaved?.();
+      });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -123,11 +137,13 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
     setBusy(true);
     setError('');
     try {
-      await api.delete(`/pain/${dayInfo.painEntry.id}`);
-      toast.success('Pain entry deleted.');
-      setPain(null);
-      setPainNotes('');
-      onSaved?.();
+      await guard(async () => {
+        await api.delete(`/pain/${dayInfo.painEntry.id}`);
+        toast.success('Pain entry deleted.');
+        setPain(null);
+        setPainNotes('');
+        onSaved?.();
+      });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -139,7 +155,7 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
 
   return (
     <dialog ref={panel} aria-labelledby="daily-log-title"
-      className="fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-paper text-ink shadow-xl backdrop:bg-ink/40 sm:inset-y-0 sm:m-auto sm:rounded-2xl"
+      className="fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-surface text-ink shadow-xl backdrop:bg-ink/40 sm:inset-y-0 sm:m-auto sm:rounded-2xl"
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -159,7 +175,7 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
           </div>
         </div>
 
-        <div className="mb-5 flex items-start gap-3 rounded-xl border border-ink/10 p-3" style={{ borderLeft: `4px solid ${phaseColor}` }}>
+        <div className="mb-5 flex items-start gap-3 rounded-xl border border-line p-3" style={{ borderLeft: `4px solid ${phaseColor}` }}>
           <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: phaseColor }} aria-hidden />
           <div className="text-sm">
             <p className="font-medium">
@@ -175,7 +191,13 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
         {error && <div className="mb-4"><ErrorState message={error} /></div>}
 
         <div className="space-y-6">
-          <Link to="/app/symptoms?entry=new" className="btn-secondary">Open symptom journal</Link>
+          <Link to="/app/symptoms" className="btn-secondary">Open symptom journal</Link>
+          {isDemo && (
+            <p className="rounded-xl bg-surface-lavender p-3 text-xs text-lavender-700">
+              Demo mode: this panel shows the sample entry already recorded for this date. Saving is disabled because the
+              demo is read-only — nothing here changes a real account.
+            </p>
+          )}
           <section aria-labelledby="mood-heading">
             <h3 id="mood-heading" className="mb-2 font-display text-xl">Daily mood</h3>
             <MoodSelector value={mood} onChange={setMood} disabled={busy} />
@@ -220,7 +242,7 @@ export default function DailyLogPanel({ date, dayInfo, initialMood, onClose, onS
                 </div>
               </>
             ) : (
-              <p className="rounded-xl bg-lavender-50 p-3 text-sm text-ink-soft">
+              <p className="rounded-xl bg-surface-lavender p-3 text-sm text-ink-soft">
                 The menstrual pain meter is available on days within a recorded period. This date is not inside a recorded period, so pain cannot be recorded here. Existing pain history is preserved if period dates change.
               </p>
             )}

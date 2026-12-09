@@ -1,4 +1,5 @@
 import { MOODS } from '../../utils/cyclePhases';
+import MoodIllustration from '../illustrations/MoodIllustration';
 
 export default function MoodSelector({ value, onChange, disabled = false }) {
   return (
@@ -16,7 +17,7 @@ export default function MoodSelector({ value, onChange, disabled = false }) {
               onClick={() => onChange(selected ? null : m.value)}
               className="picker"
             >
-              <span className="text-xl leading-none" aria-hidden>{m.emoji}</span>
+              <MoodIllustration mood={m.value} size={30} />
               <span>{m.label}</span>
             </button>
           );

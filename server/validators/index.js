@@ -246,3 +246,19 @@ export const providerBody = z.object({
 });
 
 export { csv };
+
+// ---------- demo ----------
+/**
+ * Demo endpoints take the same query shapes but must never accept a user,
+ * account or record identifier. This middleware strips anything not on the
+ * allow-list so demo requests cannot be steered at production resources.
+ */
+const DEMO_ALLOWED_QUERY = new Set(['month', 'months', 'days', 'from', 'to', 'page', 'limit', 'q', 'category', 'tag', 'mine']);
+export function demoQueryDefaults(req, _res, next) {
+  const safe = {};
+  for (const [key, value] of Object.entries(req.query)) {
+    if (DEMO_ALLOWED_QUERY.has(key)) safe[key] = value;
+  }
+  req.query = safe;
+  next();
+}

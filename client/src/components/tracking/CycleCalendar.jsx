@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PHASE_COLORS, PHASE_LABELS, MOOD_META, PAIN_SEVERITY } from '../../utils/cyclePhases';
+import MoodIllustration from '../illustrations/MoodIllustration';
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -84,6 +85,13 @@ export default function CycleCalendar({
     onMonthChange?.(`${next.y}-${String(next.m + 1).padStart(2, '0')}`);
   };
 
+  const jumpMonth = (evt) => {
+    const [y, m] = evt.target.value.split('-').map(Number);
+    if (!y || !m) return;
+    setView({ y, m: m - 1 });
+    onMonthChange?.(`${y}-${String(m).padStart(2, '0')}`);
+  };
+
   const goToday = () => {
     const next = { y: now.getFullYear(), m: now.getMonth() };
     setView(next);
@@ -91,11 +99,19 @@ export default function CycleCalendar({
   };
 
   return (
-    <div className="card bg-cream/55">
+    <div className="card">
       <div className="mb-3 flex items-center justify-between gap-2">
         <button type="button" className="btn-ghost !p-2" onClick={() => move(-1)} aria-label="Previous month"><ChevronLeft size={18} /></button>
         <h2 className="font-display text-lg sm:text-2xl" aria-live="polite">{title}</h2>
         <div className="flex items-center gap-1">
+          <label className="sr-only" htmlFor="calendar-jump">Jump to month</label>
+          <input
+            id="calendar-jump"
+            type="month"
+            value={`${view.y}-${String(view.m + 1).padStart(2, '0')}`}
+            onChange={jumpMonth}
+            className="hidden rounded-lg border border-line bg-surface-elevated px-2 py-1 text-xs text-ink-soft sm:block"
+          />
           <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={goToday}>Today</button>
           <button type="button" className="btn-ghost !p-2" onClick={() => move(1)} aria-label="Next month"><ChevronRight size={18} /></button>
         </div>
@@ -133,8 +149,8 @@ export default function CycleCalendar({
 
           const style = byDate ? phaseStyle(info) : {};
           const className = byDate
-            ? 'relative grid min-h-10 place-items-center rounded-xl bg-paper text-sm sm:aspect-[1.2]'
-            : `grid min-h-10 place-items-center rounded-xl bg-paper text-sm sm:aspect-[1.2] ${isRec ? '!bg-rose-100 font-medium text-rose-700' : isEstLegacy ? 'border border-dashed border-rose-500 text-rose-700' : 'text-ink-soft'}`;
+            ? 'relative grid min-h-10 place-items-center rounded-xl bg-surface-secondary text-sm sm:aspect-[1.2]'
+            : `grid min-h-10 place-items-center rounded-xl bg-surface-secondary text-sm sm:aspect-[1.2] ${isRec ? '!bg-rose-100 font-medium text-rose-700' : isEstLegacy ? 'border border-dashed border-rose-500 text-rose-700' : 'text-ink-soft'}`;
 
           const inner = (
             <>
@@ -146,13 +162,13 @@ export default function CycleCalendar({
                 <span className="absolute left-1 top-1 h-1.5 w-1.5 rounded-full bg-rose-700" aria-hidden title="Recorded period starts" />
               )}
               {info?.isPeriodEnd && !info?.isPeriodStart && (
-                <span className="absolute left-1 top-1 h-1.5 w-1.5 rounded-full border border-rose-700 bg-white" aria-hidden title="Recorded period ends" />
+                <span className="absolute left-1 top-1 h-1.5 w-1.5 rounded-full border border-rose-700 bg-surface-elevated" aria-hidden title="Recorded period ends" />
               )}
               {(mood || pain) && (
                 <span className="absolute bottom-0.5 left-0 right-0 flex items-center justify-center gap-1 text-[10px] leading-none">
-                  {mood && <span aria-hidden>{mood.emoji}</span>}
+                  {mood && <MoodIllustration mood={info.mood} size={13} />}
                   {pain && (
-                    <span className="rounded-full bg-white/80 px-1 font-medium text-ink" aria-hidden>
+                    <span className="rounded-full bg-surface-elevated/85 px-1 font-medium text-ink" aria-hidden>
                       {pain}
                     </span>
                   )}
@@ -204,7 +220,7 @@ export function CyclePhaseLegend({ hasServerData = true, hasEstimate = false }) 
       </div>
       <p className="text-xs text-ink-faint">
         Solid fill = recorded period days. Light fill with dashed border = estimated phase dates (not confirmed).
-        {hasServerData ? ' A dot marks the estimated ovulation day; a filled top-left dot marks a recorded period start, an open dot a recorded end; emoji = mood, number = pain (1–10).' : hasEstimate ? ' Dashed outline = estimated window (not a prediction).' : ''}
+        {hasServerData ? ' A dot marks the estimated ovulation day; a filled top-left dot marks a recorded period start, an open dot a recorded end; a mood face = mood, number = pain (1–10).' : hasEstimate ? ' Dashed outline = estimated window (not a prediction).' : ''}
       </p>
     </div>
   );

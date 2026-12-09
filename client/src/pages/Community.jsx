@@ -5,14 +5,16 @@ import { api, getErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../context/ToastContext';
+import { useDemoGuard } from '../hooks/useDemoGuard';
 import { EmptyState, ErrorState, Field, PageHeader, Pagination, Spinner } from '../components/common/ui';
 import { Guidelines, PostCard, SafetyReminder } from '../components/community/CommunityParts';
 
 const LIMIT = 10;
 
 export default function Community() {
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const toast = useToast();
+  const guard = useDemoGuard();
   const [input, setInput] = useState('');
   const [q, setQ] = useState('');
   const [mine, setMine] = useState(false);
@@ -26,6 +28,8 @@ export default function Community() {
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({ defaultValues: { content: '', displayName: '', tags: '' } });
 
   const create = async (v) => {
+    const { blocked } = await guard(async () => {});
+    if (blocked) return;
     try {
       await api.post('/community/posts', {
         content: v.content,
@@ -49,8 +53,19 @@ export default function Community() {
       <Guidelines />
       <div className="mb-4"><SafetyReminder /></div>
 
-      <form onSubmit={handleSubmit(create)} noValidate className="card mb-6 space-y-3 !bg-cream" aria-label="New post">
+      {isDemo && (
+        <div className="card-lavender mb-4 !p-4">
+          <h2 className="journal-title">Sample community content</h2>
+          <p className="mt-1 text-sm text-ink-soft">
+            Every author, post and reply below is fictional sample content created for this demo. These are not real people,
+            testimonials or patient accounts, and posting is disabled while you explore.
+          </p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(create)} noValidate className="card-secondary mb-6 space-y-3" aria-label="New post">
         <h2 className="journal-title">Share with the circle</h2>
+        {isDemo && <p className="text-xs text-ink-soft">Posting is disabled in demo mode — the demo is read-only.</p>}
         <Field label="Share something" htmlFor="content" error={errors.content?.message}>
           <textarea id="content" rows={3} className="input" placeholder="What’s on your mind? Please don’t share other people’s private information." aria-invalid={!!errors.content}
             {...register('content', { required: 'Write something to post', minLength: { value: 3, message: 'Posts need at least 3 characters' }, maxLength: { value: 3000, message: 'Posts can be up to 3000 characters' } })} />

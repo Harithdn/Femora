@@ -4,13 +4,14 @@ import { Activity, ArrowRight, BookOpen, CalendarDays, Droplet, NotebookPen, Smi
 import { useAuth } from '../context/AuthContext';
 import { useFetch } from '../hooks/useFetch';
 import MoodSelector from '../components/tracking/MoodSelector';
-import { ErrorState, PageHeader, Spinner } from '../components/common/ui';
+import MoodIllustration from '../components/illustrations/MoodIllustration';
+import { ErrorState, PageHeader, Spinner, StatTile } from '../components/common/ui';
 import { MOOD_META, PHASE_COLORS, PHASE_DESCRIPTIONS, PHASE_LABELS } from '../utils/cyclePhases';
 import { SEVERITY_LABELS, SYMPTOM_LABELS } from '../utils/labels';
 import { formatDay, formatDateTime, todayISO } from '../utils/format';
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const { data, loading, error, reload } = useFetch('/dashboard/summary');
   const today = todayISO();
   const checkIn = '/app/cycles?check-in=today';
@@ -24,11 +25,20 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader illustrated eyebrow="Your personal wellness journal" title={`Hello, ${user.displayName}`} description="Let’s check in with how you’re feeling today. This is a little space for you and your wellbeing." />
+      <PageHeader
+        illustrated
+        eyebrow={isDemo ? 'Sample wellness journey · demo account' : 'Your personal wellness journal'}
+        title={isDemo ? `Hello, ${user.displayName.split(' ')[0]}` : `Hello, ${user.displayName}`}
+        description={
+          isDemo
+            ? 'A fictional 12-month PCOS wellness journey, fully populated so you can explore every part of Femora. Everything is sample content and nothing is saved.'
+            : 'Let’s check in with how you’re feeling today. This is a little space for you and your wellbeing.'
+        }
+      />
       {loading && <Spinner />}
       {error && <ErrorState message={error} onRetry={reload} />}
       <div className="grid items-start gap-5 xl:grid-cols-[1.2fr_1fr]">
-        <section className="card bg-cream/65" aria-labelledby="home-cycle">
+        <section className="card" aria-labelledby="home-cycle">
           <p className="eyebrow mb-3 flex items-center gap-2"><CalendarDays size={15} aria-hidden /> The cycle journal</p>
           <h2 id="home-cycle" className="font-display text-3xl">{current ? `Cycle day ${current.cycleDay}` : 'Get to know your cycle'}</h2>
           {phase?.phase ? (
@@ -44,7 +54,7 @@ export default function Dashboard() {
               {phases.find((p) => p.key === key)?.durationDays ? <span className="mt-1 block">{phases.find((p) => p.key === key).durationDays} days</span> : null}
             </li>)}
           </ol>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             {next && <p className="text-sm text-ink-soft">Next expected period <strong className="block text-ink">{formatDay(next)}</strong></p>}
             <Link to="/app/cycles" className="btn-primary">Open cycle calendar <ArrowRight size={16} aria-hidden /></Link>
           </div>
@@ -62,20 +72,33 @@ export default function Dashboard() {
           </div>
         </section>
       </div>
+      {data?.history && (
+        <section className="mt-8" aria-labelledby="home-history">
+          <p className="eyebrow mb-2">Your last 12 months</p>
+          <h2 id="home-history" className="journal-title mb-4">A year of tracking, at a glance</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatTile label="Periods recorded" value={data.history.cyclesRecorded} sub={`since ${formatDay(data.history.firstRecordedDate)}`} />
+            <StatTile label="Cycle variability" value={data.cycleStats.variationDays ?? '—'} sub={`days (${data.cycleStats.shortestCycleDays}–${data.cycleStats.longestCycleDays} day cycles)`} />
+            <StatTile label="Mood check-ins" value={data.history.moodEntries} sub="days recorded" />
+            <StatTile label="Symptoms logged" value={data.history.symptomEntries} sub={`${data.history.painEntries} pain entries`} />
+          </div>
+        </section>
+      )}
+
       {data && <section className="mt-8" aria-labelledby="home-reflect">
         <p className="eyebrow mb-2">From your records</p>
         <h2 id="home-reflect" className="journal-title mb-4">A moment to reflect</h2>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="card bg-sage-50">
+          <div className="card-sage">
             <h3 className="font-display text-xl">Recent symptoms</h3>
-            {recent.length ? <ul className="mt-2 divide-y divide-ink/10">{recent.slice(0, 3).map((x) => <li key={x.id} className="py-2 text-sm">
+            {recent.length ? <ul className="mt-2 divide-y divide-line">{recent.slice(0, 3).map((x) => <li key={x.id} className="py-2 text-sm">
               {x.category === 'other' ? x.customName : SYMPTOM_LABELS[x.category]} <span className="chip">{SEVERITY_LABELS[x.severity]}</span>
               <p className="text-xs text-ink-soft">{formatDateTime(x.recordedAt)}</p>
             </li>)}</ul> : <p className="mt-2 text-sm text-ink-soft">No recent symptoms</p>}
           </div>
-          <div className="card bg-lavender-50">
+          <div className="card-lavender">
             <h3 className="font-display text-xl">Your mood patterns</h3>
-            <p className="mt-2 text-sm text-ink-soft">{mood ? <>Most often recorded in the last 90 days: {mood.emoji} <strong>{mood.label}</strong>.</> : 'Your mood patterns will take shape as you check in.'}</p>
+            <p className="mt-2 text-sm text-ink-soft">{mood ? <span className="inline-flex items-center gap-1.5">Most often recorded in the last 90 days: <MoodIllustration mood={data?.moodStats?.mostFrequentMood} size={22} /> <strong>{mood.label}</strong>.</span> : 'Your mood patterns will take shape as you check in.'}</p>
             <Link to="/app/insights" className="btn-ghost mt-2 !px-0"><Sparkles size={16} aria-hidden /> Explore your patterns <ArrowRight size={15} aria-hidden /></Link>
           </div>
         </div>

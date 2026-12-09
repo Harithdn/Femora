@@ -25,17 +25,19 @@ export const PHASE_DESCRIPTIONS = {
     'The luteal phase follows the estimated ovulation window until the day before the next expected period. Dates are estimated.',
 };
 
+// Labels only — the visual for each mood is the custom 2D illustration set in
+// components/illustrations/MoodIllustration.jsx (no Unicode emoji anywhere).
 export const MOODS = [
-  { value: 'happy', label: 'Happy', emoji: '😊' },
-  { value: 'energetic', label: 'Energetic', emoji: '⚡' },
-  { value: 'calm', label: 'Calm', emoji: '😌' },
-  { value: 'neutral', label: 'Neutral', emoji: '😐' },
-  { value: 'anxious', label: 'Anxious', emoji: '😟' },
-  { value: 'irritable', label: 'Irritable', emoji: '😤' },
-  { value: 'sad', label: 'Sad', emoji: '😢' },
-  { value: 'stressed', label: 'Stressed', emoji: '😣' },
-  { value: 'tired', label: 'Tired', emoji: '😴' },
-  { value: 'low-mood', label: 'Low mood', emoji: '🥺' },
+  { value: 'happy', label: 'Happy' },
+  { value: 'energetic', label: 'Energetic' },
+  { value: 'calm', label: 'Calm' },
+  { value: 'neutral', label: 'Neutral' },
+  { value: 'anxious', label: 'Anxious' },
+  { value: 'irritable', label: 'Irritable' },
+  { value: 'sad', label: 'Sad' },
+  { value: 'stressed', label: 'Stressed' },
+  { value: 'tired', label: 'Tired' },
+  { value: 'low-mood', label: 'Low mood' },
 ];
 
 export const MOOD_META = Object.fromEntries(MOODS.map((m) => [m.value, m]));

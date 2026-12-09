@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { LineChart as LineIcon } from 'lucide-react';
 import { useFetch } from '../hooks/useFetch';
 import { EmptyState, ErrorState, Notice, PageHeader, Spinner, StatTile } from '../components/common/ui';
-import { CycleLengthChart, MoodByPhaseChart, MoodDistributionChart, PainPerCycleChart, PainTrendChart, PeriodLengthChart, SeverityTrendChart, SymptomFrequencyChart } from '../components/tracking/Charts';
+import { CycleLengthChart, MonthlyMoodTrendChart, MoodByPhaseChart, MoodDistributionChart, PainPerCycleChart, PainTrendChart, PeriodLengthChart, SeverityTrendChart, SymptomFrequencyChart } from '../components/tracking/Charts';
 import { SYMPTOM_LABELS } from '../utils/labels';
 import { MOOD_META } from '../utils/cyclePhases';
+import MoodIllustration from '../components/illustrations/MoodIllustration';
 
 const CYCLE_RANGES = [[3, '3 months'], [6, '6 months'], [12, '12 months'], [24, '2 years']];
 const SYMPTOM_RANGES = [[30, '30 days'], [90, '90 days'], [180, '6 months'], [365, '1 year']];
@@ -84,7 +85,12 @@ export default function Insights() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <StatTile label="Days recorded" value={moods.data.totalEntries} />
-              <StatTile label="Most frequent mood" value={moods.data.mostFrequentMood ? `${MOOD_META[moods.data.mostFrequentMood]?.emoji ?? ''} ${MOOD_META[moods.data.mostFrequentMood]?.label ?? moods.data.mostFrequentMood}` : '—'} />
+              <StatTile label="Most frequent mood" value={moods.data.mostFrequentMood ? (
+                <span className="inline-flex items-center gap-2">
+                  <MoodIllustration mood={moods.data.mostFrequentMood} size={26} />
+                  {MOOD_META[moods.data.mostFrequentMood]?.label ?? moods.data.mostFrequentMood}
+                </span>
+              ) : '—'} />
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="journal-chart">
@@ -96,6 +102,11 @@ export default function Insights() {
                 <MoodByPhaseChart phaseDistribution={moods.data.phaseDistribution} />
                 <p className="mt-2 text-xs text-ink-faint">Phases beyond menstruation are estimated when history is sufficient. Days without a mood record are not counted.</p>
               </div>
+            </div>
+            <div className="journal-chart">
+              <h3 className="mb-2 font-display text-lg">Mood through the months</h3>
+              <MonthlyMoodTrendChart data={moods.data.monthly} />
+              <p className="mt-2 text-xs text-ink-faint">Each line counts the days you recorded that mood in each month.</p>
             </div>
             <Notice>{moods.data.note}</Notice>
           </div>
@@ -156,7 +167,7 @@ export default function Insights() {
               <fieldset className="mb-3 flex flex-wrap gap-2">
                 <legend className="sr-only">Symptoms to plot</legend>
                 {cats.map((c) => (
-                  <label key={c} className={`cursor-pointer rounded-full border px-3 focus-within:ring-2 focus-within:ring-lavender-500 py-1 text-xs ${shown.includes(c) ? 'border-lavender-500 bg-lavender-50 text-lavender-700' : 'border-ink/20 text-ink-soft'}`}>
+                  <label key={c} className={`cursor-pointer rounded-full border px-3 focus-within:ring-2 focus-within:ring-lavender-500 py-1 text-xs ${shown.includes(c) ? 'border-lavender-500 bg-surface-blush text-lavender-700' : 'border-line text-ink-soft'}`}>
                     <input type="checkbox" className="sr-only" checked={shown.includes(c)} onChange={() => toggle(c)} />
                     {SYMPTOM_LABELS[c]}
                   </label>

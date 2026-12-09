@@ -4,6 +4,8 @@ import { CalendarDays, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../context/ToastContext';
+import { useDemoGuard } from '../hooks/useDemoGuard';
+import { useAuth } from '../context/AuthContext';
 import { ConfirmDialog, EmptyState, ErrorState, Notice, PageHeader, Pagination, Spinner, StatTile } from '../components/common/ui';
 import CycleForm from '../components/tracking/CycleForm';
 import CycleCalendar from '../components/tracking/CycleCalendar';
@@ -18,6 +20,8 @@ const LIMIT = 10;
 
 export default function CycleTracker() {
   const toast = useToast();
+  const guard = useDemoGuard();
+  const { isDemo } = useAuth();
   const [page, setPage] = useState(1);
   const { data, meta, loading, error, reload } = useFetch('/cycles', { page, limit: LIMIT });
   const all = useFetch('/cycles', { limit: 200 }); // full history for calendar and chart
@@ -41,20 +45,26 @@ export default function CycleTracker() {
   };
 
   const save = async (payload) => {
-    if (editing && editing !== 'new') await api.patch(`/cycles/${editing.id}`, payload);
-    else await api.post('/cycles', payload);
-    toast.success(editing === 'new' ? 'Period saved.' : 'Changes saved.');
-    setEditing(null);
-    refresh();
+    const { blocked } = await guard(async () => {
+      if (editing && editing !== 'new') await api.patch(`/cycles/${editing.id}`, payload);
+      else await api.post('/cycles', payload);
+      toast.success(editing === 'new' ? 'Period saved.' : 'Changes saved.');
+      setEditing(null);
+      refresh();
+    });
+    if (blocked) setEditing(null);
   };
 
   const confirmDelete = async () => {
     setBusy(true);
     try {
-      await api.delete(`/cycles/${deleting.id}`);
-      toast.success('Period deleted.');
+      const { blocked } = await guard(async () => {
+        await api.delete(`/cycles/${deleting.id}`);
+        toast.success('Period deleted.');
+        refresh();
+      });
+      if (blocked) return;
       setDeleting(null);
-      refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -89,7 +99,14 @@ export default function CycleTracker() {
         eyebrow="Your cycle journal" illustrated
         title="Cycle Tracker"
         description="Your calendar is the centre of your cycle: see all four phases, record daily mood and menstrual pain, and explore estimated insights from your own history."
-        actions={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Log a period</button>}
+        actions={
+          <button
+            className="btn-primary"
+            onClick={() => (isDemo ? guard(async () => {}) : setEditing('new'))}
+          >
+            <Plus size={16} aria-hidden /> Log a period
+          </button>
+        }
       />
 
       {editing && (
@@ -205,8 +222,8 @@ export default function CycleTracker() {
                       {c.notes && <p className="mt-1 text-sm text-ink-faint">{c.notes}</p>}
                     </div>
                     <div className="flex gap-1">
-                      <button className="btn-ghost !p-2" onClick={() => setEditing(c)} aria-label={`Edit period starting ${formatDay(c.startDate)}`}><Pencil size={16} /></button>
-                      <button className="btn-ghost !p-2 text-rose-600" onClick={() => setDeleting(c)} aria-label={`Delete period starting ${formatDay(c.startDate)}`}><Trash2 size={16} /></button>
+                      <button className="btn-ghost !p-2" onClick={() => (isDemo ? guard(async () => {}) : setEditing(c))} aria-label={`Edit period starting ${formatDay(c.startDate)}`}><Pencil size={16} /></button>
+                      <button className="btn-ghost !p-2 text-rose-600" onClick={() => (isDemo ? guard(async () => {}) : setDeleting(c))} aria-label={`Delete period starting ${formatDay(c.startDate)}`}><Trash2 size={16} /></button>
                     </div>
                   </li>
                 ))}

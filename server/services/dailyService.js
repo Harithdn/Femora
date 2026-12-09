@@ -155,14 +155,11 @@ export async function calendarDayData(userId, year, month) {
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
-/** Mood analytics: only dates with actual mood records are counted. */
-export async function moodInsights(userId, { from, to, days }) {
-  const end = to ? parseDay(to) : todayUTC();
-  const start = from ? parseDay(from) : addDays(end, -(days ?? 90));
-  const rows = await DailyMood.find({ user: userId, date: { $gte: start, $lte: end } }).sort({ date: 1 });
-  const { rowsAsc } = await listCyclesWithMetrics(userId);
-  const model = computePhaseModel(rowsAsc, toDay(todayUTC()));
-
+/**
+ * Pure mood aggregation over already-loaded rows. Shared by the authenticated
+ * endpoint and the read-only demo layer so both derive identical analytics.
+ */
+export function moodAnalytics(rows, model, range) {
   const byMood = {};
   const byPhase = { menstruation: {}, follicular: {}, ovulation: {}, luteal: {}, unknown: {} };
   const byMonth = {};
@@ -196,7 +193,7 @@ export async function moodInsights(userId, { from, to, days }) {
     }));
 
   return {
-    range: { from: toDay(start), to: toDay(end) },
+    range,
     totalEntries: rows.length,
     mostFrequentMood: distribution.length ? distribution[0].mood : null,
     distribution,
@@ -207,13 +204,21 @@ export async function moodInsights(userId, { from, to, days }) {
   };
 }
 
-/** Pain analytics: missing days are never treated as zero. */
-export async function painInsights(userId, { from, to, days }) {
+/** Mood analytics: only dates with actual mood records are counted. */
+export async function moodInsights(userId, { from, to, days }) {
   const end = to ? parseDay(to) : todayUTC();
   const start = from ? parseDay(from) : addDays(end, -(days ?? 90));
-  const rows = await MenstrualPain.find({ user: userId, date: { $gte: start, $lte: end } }).sort({ date: 1 });
+  const rows = await DailyMood.find({ user: userId, date: { $gte: start, $lte: end } }).sort({ date: 1 });
   const { rowsAsc } = await listCyclesWithMetrics(userId);
+  const model = computePhaseModel(rowsAsc, toDay(todayUTC()));
+  return moodAnalytics(rows, model, { from: toDay(start), to: toDay(end) });
+}
 
+/**
+ * Pure pain aggregation over already-loaded rows. Shared by the authenticated
+ * endpoint and the read-only demo layer. Missing days are never treated as zero.
+ */
+export function painAnalytics(rows, rowsAsc, range) {
   const intensities = rows.map((r) => r.intensity);
   const average = intensities.length ? round1(intensities.reduce((s, n) => s + n, 0) / intensities.length) : null;
   const maximum = intensities.length ? Math.max(...intensities) : null;
@@ -235,7 +240,7 @@ export async function painInsights(userId, { from, to, days }) {
     .map((b) => ({ cycleStartDate: b.cycleStartDate, count: b.count, average: round1(b.total / b.count), max: b.max }));
 
   return {
-    range: { from: toDay(start), to: toDay(end) },
+    range,
     totalEntries: rows.length,
     averageIntensity: average,
     maxIntensity: maximum,
@@ -244,4 +249,13 @@ export async function painInsights(userId, { from, to, days }) {
     perCycle,
     note: 'Averages cover only days you recorded pain. Missing days are not counted as zero. Pain scores are self-reported observations and do not diagnose any medical condition.',
   };
+}
+
+/** Pain analytics: missing days are never treated as zero. */
+export async function painInsights(userId, { from, to, days }) {
+  const end = to ? parseDay(to) : todayUTC();
+  const start = from ? parseDay(from) : addDays(end, -(days ?? 90));
+  const rows = await MenstrualPain.find({ user: userId, date: { $gte: start, $lte: end } }).sort({ date: 1 });
+  const { rowsAsc } = await listCyclesWithMetrics(userId);
+  return painAnalytics(rows, rowsAsc, { from: toDay(start), to: toDay(end) });
 }

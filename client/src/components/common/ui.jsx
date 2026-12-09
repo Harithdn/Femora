@@ -34,9 +34,9 @@ export function Avatar({ name }) {
 
 export function EmptyState({ icon: Icon, title, children, action }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink/20 bg-cream/50 px-6 py-10 text-center">
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-surface-secondary px-6 py-10 text-center">
       {Icon && (
-        <div className="mb-3 rounded-full bg-lavender-50 p-3 text-lavender-600">
+        <div className="mb-3 rounded-full bg-surface-lavender p-3 text-lavender-600">
           <Icon size={22} aria-hidden />
         </div>
       )}
@@ -49,7 +49,7 @@ export function EmptyState({ icon: Icon, title, children, action }) {
 
 export function ErrorState({ message, onRetry }) {
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">
+    <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-100 bg-surface-blush p-4 text-sm text-rose-700">
       <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden />
       <div className="flex-1">
         <p>{message}</p>
@@ -65,9 +65,9 @@ export function ErrorState({ message, onRetry }) {
 
 export function Notice({ tone = 'info', title, children }) {
   const tones = {
-    info: 'border-lavender-200 bg-lavender-50 text-lavender-700',
-    warn: 'border-rose-100 bg-rose-50 text-rose-700',
-    calm: 'border-sage-100 bg-sage-50 text-sage-700',
+    info: 'border-lavender-200 bg-surface-lavender text-lavender-700',
+    warn: 'border-rose-100 bg-surface-blush text-rose-700',
+    calm: 'border-sage-100 bg-surface-sage text-sage-700',
   };
   const Icon = tone === 'warn' ? AlertTriangle : Info;
   return (
@@ -115,7 +115,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-desc"
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+        className="dialog-surface w-full max-w-md p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="confirm-title" className="font-display text-xl">

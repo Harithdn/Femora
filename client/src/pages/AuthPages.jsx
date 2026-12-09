@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { Loader2 } from 'lucide-react';
+import { Compass, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useDemo } from '../context/DemoContext';
 import { Field, ErrorState, PageHeader } from '../components/common/ui';
 import { getErrorMessage, getFieldErrors } from '../services/api';
 
@@ -22,12 +23,28 @@ const EMAIL_RULE = {
 
 export function Login() {
   const { user, login } = useAuth();
+  const demo = useDemo();
+  const [demoBusy, setDemoBusy] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState('');
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
 
-  if (user) return <Navigate to="/app" replace />;
+  // A demo visitor sees the sign-in form too: entering a real account clears the demo.
+  if (user && !user.isDemo) return <Navigate to="/app" replace />;
+
+  const startDemo = async () => {
+    setDemoBusy(true);
+    setError('');
+    try {
+      await demo.startDemo();
+      navigate('/app', { replace: true });
+    } catch (err) {
+      setError(getErrorMessage(err, 'Unable to start the demo. Please try again.'));
+    } finally {
+      setDemoBusy(false);
+    }
+  };
 
   const onSubmit = async (values) => {
     setError('');
@@ -53,6 +70,17 @@ export function Login() {
           {isSubmitting && <Loader2 className="animate-spin" size={16} aria-hidden />} Log in
         </button>
       </form>
+      <div className="mt-6 border-t border-line pt-5">
+        <button type="button" className="btn-demo w-full" onClick={startDemo} disabled={demoBusy}>
+          <Compass size={17} aria-hidden /> {demoBusy ? 'Preparing the demo…' : 'Explore Demo'}
+        </button>
+        <p className="mt-2 text-center text-xs text-ink-soft">
+          Curious about Femora? Explore a sample wellness journey without creating an account.
+        </p>
+        <p className="mt-2 text-center text-[0.7rem] text-ink-muted">
+          Demo mode uses a fictional profile and 12 months of sample records. Read-only — nothing is saved.
+        </p>
+      </div>
       <p className="mt-4 text-center text-sm text-ink-soft">
         New here? <Link to="/register" className="font-medium text-lavender-700 underline">Create an account</Link>
       </p>
@@ -68,7 +96,7 @@ export function Register() {
     defaultValues: { acceptTerms: false },
   });
 
-  if (user) return <Navigate to="/app" replace />;
+  if (user && !user.isDemo) return <Navigate to="/app" replace />;
 
   const onSubmit = async ({ dateOfBirth, ...values }) => {
     setError('');

@@ -128,5 +128,29 @@ Responses never include author ids or emails — only the display name chosen fo
 
 No provider API integration exists; providers are external links only.
 
+## Demo (public, read-only)
+
+Deterministic, in-memory fixtures for a fictional persona (Ananya Sharma) covering a rolling 12-month PCOS journey. No authentication is required and **nothing is written to the database** — the demo layer never opens a database connection.
+
+All routes are prefixed `/api/demo`. Mutating verbs are rejected with `400 DEMO_READ_ONLY`; query parameters that could reference another account (`user`, `userId`) are stripped, and record ids must match the fixture shape (`demo-resource-*`, `demo-post-*`).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/demo/session` | Fictional profile, dataset depth, disclosure |
+| POST | `/demo/session` | Acknowledge a client-side demo session (no writes) |
+| POST | `/demo/session/reset` | Acknowledge a reset to the seeded state (no writes) |
+| DELETE | `/demo/session` | End the demo session marker |
+| GET | `/demo/cycles` | Cycle history + the same calculated stats as `/cycles` |
+| GET | `/demo/cycles/phases` | Four-phase model (recorded vs estimated) |
+| GET | `/demo/cycles/calendar?month=YYYY-MM` | Calendar days with mood/pain markers |
+| GET | `/demo/moods`, `/demo/pain`, `/demo/symptoms` | Daily records (paginated) |
+| GET | `/demo/dashboard/summary` | Overview payload incl. 12-month history summary |
+| GET | `/demo/insights/{cycles,symptoms,moods,pain}` | Same analytics as the authenticated endpoints |
+| GET | `/demo/recommendations`, `/demo/recommendations/mine` | Curated suggestions via the real rule engine |
+| GET | `/demo/resources`, `/demo/resources/categories`, `/demo/resources/:id` | Educational library |
+| GET | `/demo/resources/bookmarks` | Empty list (bookmarks are disabled in demo mode) |
+| GET | `/demo/community/posts`, `/demo/community/posts/:id` | 17 fictional posts with threaded comments |
+| GET | `/demo/telehealth/providers` | Clearly labelled illustrative directory cards |
+
 ## Not implemented
 Appointment booking APIs, video consultations, admin UI for managing providers (use the API), email verification and password reset.

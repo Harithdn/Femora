@@ -4,7 +4,7 @@ import { formatDay } from '../../utils/format';
 
 export default function RecommendationCard({ rec, onSave, onDismiss }) {
   return (
-    <article className="card odd:bg-cream/55 even:bg-sage-50/80">
+    <article className="card odd:!bg-surface even:!bg-surface-sage">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="chip">{REC_CATEGORY_LABELS[rec.category] || rec.category}</span>
@@ -24,7 +24,7 @@ export default function RecommendationCard({ rec, onSave, onDismiss }) {
         </div>
       </div>
       <p className="mt-1 text-sm text-ink-soft">{rec.description}</p>
-      <p className="mt-3 rounded-lg bg-lavender-50 px-3 py-2 text-xs text-lavender-700">
+      <p className="mt-3 rounded-lg bg-surface-lavender px-3 py-2 text-xs text-lavender-700">
         <strong>Why you’re seeing this:</strong> {rec.reason}
       </p>
       <p className="mt-3 text-xs text-ink-faint">

@@ -31,7 +31,7 @@ export default function CycleTimeline({ phaseModel }) {
           return (
             <li
               key={p.key}
-              className={`flex items-start gap-3 rounded-xl border p-3 ${isCurrent ? 'border-ink/30 bg-white shadow-sm' : 'border-ink/10 bg-white/60'}`}
+              className={`flex items-start gap-3 rounded-xl border p-3 ${isCurrent ? 'border-ink/25 bg-surface-elevated shadow-sm' : 'border-line-subtle bg-surface-secondary'}`}
               style={{ borderLeft: `4px solid ${color}` }}
               aria-current={isCurrent ? 'step' : undefined}
             >
@@ -42,7 +42,7 @@ export default function CycleTimeline({ phaseModel }) {
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {PHASE_LABELS[p.key]}
                   <span className="chip">{statusText(p)}</span>
-                  {isCurrent && <span className="chip !bg-ink !text-white">Current</span>}
+                  {isCurrent && <span className="chip bg-surface-blush !text-rose-700 ring-1 ring-rose-100">Current</span>}
                 </p>
                 {p.startDate && p.endDate ? (
                   <p className="mt-0.5 text-sm text-ink-soft">
@@ -63,7 +63,7 @@ export default function CycleTimeline({ phaseModel }) {
         })}
       </ol>
       {phaseModel?.currentCycle?.isOverdue && (
-        <p className="mt-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">
+        <p className="mt-3 rounded-xl bg-surface-blush p-3 text-xs text-rose-700">
           Your estimated next period has passed. If your period has started, log it so estimates can update. Missing entries are not proof a period did not occur.
         </p>
       )}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Flag, Hand, Heart, Lightbulb, MessageCircle } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useDemoGuard } from '../../hooks/useDemoGuard';
 import { Avatar, Notice } from '../common/ui';
 import { REPORT_REASONS } from '../../utils/labels';
 import { timeAgo } from '../../utils/format';
@@ -35,7 +36,10 @@ const REACTIONS = [
 
 export function ReactionBar({ postId, counts, mine, onChange }) {
   const toast = useToast();
+  const guard = useDemoGuard();
   const toggle = async (type) => {
+    const { blocked } = await guard(async () => {});
+    if (blocked) return;
     try {
       const res = await api.post(`/community/posts/${postId}/reactions`, { type });
       onChange(res.data.data);
@@ -47,7 +51,7 @@ export function ReactionBar({ postId, counts, mine, onChange }) {
     <div className="flex flex-wrap gap-2" role="group" aria-label="Reactions">
       {REACTIONS.map(([type, label, Icon]) => (
         <button key={type} onClick={() => toggle(type)} aria-pressed={mine.includes(type)}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${mine.includes(type) ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-ink/20 text-ink-soft hover:bg-lavender-50'}`}>
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${mine.includes(type) ? 'border-rose-500 bg-surface-blush text-rose-700' : 'border-line text-ink-soft hover:bg-surface-lavender'}`}>
           <Icon size={14} aria-hidden /> {label} <span aria-label={`${counts[type]} reactions`}>{counts[type]}</span>
         </button>
       ))}
@@ -57,12 +61,15 @@ export function ReactionBar({ postId, counts, mine, onChange }) {
 
 export function ReportButton({ contentType, contentId }) {
   const toast = useToast();
+  const guard = useDemoGuard();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('spam');
   const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
 
   const send = async () => {
+    const { blocked } = await guard(async () => {});
+    if (blocked) { setOpen(false); return; }
     setBusy(true);
     try {
       await api.post('/community/reports', { contentType, contentId, reason, details });
@@ -80,7 +87,7 @@ export function ReportButton({ contentType, contentId }) {
       <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setOpen(true)}><Flag size={13} aria-hidden /> Report</button>
       {open && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 p-4" onClick={() => setOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="rep-title" className="w-full max-w-md rounded-2xl bg-white p-6" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-labelledby="rep-title" className="dialog-surface w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
             <h2 id="rep-title" className="font-display text-xl">Report {contentType}</h2>
             <label htmlFor="rep-reason" className="label mt-4">Reason</label>
             <select id="rep-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)}>

@@ -26,9 +26,9 @@ export default function Moderation() {
   return (
     <>
       <PageHeader eyebrow="Caring for the Femora circle" title="Moderation" description="Review reports. Remove content that breaks the community guidelines; dismiss reports that don’t." />
-      <div className="mb-4 flex gap-2" role="tablist" aria-label="Report status">
+      <div className="segmented mb-4 w-fit" role="tablist" aria-label="Report status">
         {['open', 'resolved', 'dismissed'].map((s) => (
-          <button key={s} role="tab" aria-selected={status === s} onClick={() => setStatus(s)} className={`rounded-lg px-3 py-1.5 text-sm capitalize ${status === s ? 'bg-lavender-100 font-medium text-lavender-700' : 'text-ink-soft'}`}>{s}</button>
+          <button key={s} role="tab" aria-selected={status === s} onClick={() => setStatus(s)} className="segmented-item capitalize">{s}</button>
         ))}
       </div>
       {loading && <Spinner />}
