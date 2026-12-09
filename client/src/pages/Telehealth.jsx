@@ -1,13 +1,23 @@
 import { ExternalLink, Stethoscope } from 'lucide-react';
 import { useFetch } from '../hooks/useFetch';
+import { useAuth } from '../context/AuthContext';
 import { EmptyState, ErrorState, Notice, PageHeader, Spinner } from '../components/common/ui';
 import { formatDay } from '../utils/format';
 
 export default function Telehealth() {
+  const { isDemo } = useAuth();
   const { data, loading, error, reload } = useFetch('/telehealth/providers');
   return (
     <>
       <PageHeader eyebrow="Finding professional support" title="Telehealth" description="Links to external healthcare services. Femora does not provide consultations or book appointments itself." />
+      {isDemo && (
+        <div className="mb-4">
+          <Notice title="Illustrative directory entries">
+            The provider cards below are sample content for the demo — they are not real or verified services, and their
+            links point to public health information rather than a booking page.
+          </Notice>
+        </div>
+      )}
       <div className="mb-6">
         <Notice tone="calm" title="Before you visit a provider">
           Everything on this page is run by independent third parties. Clicking “Book or consult” opens the provider’s own website, where booking, payment, privacy and care are governed by that provider’s terms. No appointment is made until you complete booking there.

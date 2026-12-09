@@ -1,6 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Compass } from 'lucide-react';
 import { Activity, BookOpen, CalendarDays, Sparkles, Stethoscope, Users } from 'lucide-react';
 import { Botanical, Notice } from '../components/common/ui';
+import { useDemo } from '../context/DemoContext';
 
 const highlights = [
   [CalendarDays, 'Cycle tracking', 'Record periods, see your own cycle lengths and history in a calendar.'],
@@ -12,6 +15,20 @@ const highlights = [
 ];
 
 export default function Landing() {
+  const demo = useDemo();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  const explore = async () => {
+    setBusy(true);
+    try {
+      await demo.startDemo();
+      navigate('/app');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <>
       <section className="relative isolate mx-auto max-w-6xl overflow-hidden px-5 py-16 sm:py-24">
@@ -25,15 +42,21 @@ export default function Landing() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/register" className="btn-primary px-6 py-3">Create a free account</Link>
             <Link to="/features" className="btn-secondary px-6 py-3">See features</Link>
+            <button type="button" className="btn-demo px-6 py-3" onClick={explore} disabled={busy}>
+              <Compass size={16} aria-hidden /> {busy ? 'Preparing…' : 'Explore Demo'}
+            </button>
           </div>
-          <p className="mt-4 text-xs text-ink-faint">You don’t need a PCOS diagnosis to use Femora.</p>
+          <p className="mt-4 text-xs text-ink-muted">
+            You don’t need a PCOS diagnosis to use Femora. The demo opens a fictional 12-month sample account — no sign-up
+            required.
+          </p>
         </div>
       </section>
 
-      <section className="border-y border-ink/10 bg-cream/60">
+      <section className="border-y border-line bg-cream">
         <div className="mx-auto grid max-w-6xl gap-4 px-4 py-14 sm:grid-cols-2 lg:grid-cols-3">
           {highlights.map(([Icon, title, text]) => (
-            <div key={title} className="rounded-2xl border border-ink/10 bg-canvas p-5">
+            <div key={title} className="rounded-2xl border border-line bg-surface p-5">
               <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-lavender-100 text-lavender-600">
                 <Icon size={20} aria-hidden />
               </div>

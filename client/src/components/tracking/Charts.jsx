@@ -4,8 +4,8 @@ import { formatShortDay } from '../../utils/format';
 import { MOOD_COLORS, MOOD_META, PHASE_COLORS, PHASE_LABELS } from '../../utils/cyclePhases';
 
 const axis = { fontSize: 12, fill: '#695a57' };
-const grid = '#eee1da';
-const tooltipStyle = { backgroundColor: '#fffefc', border: '1px solid #eee1da', borderRadius: 14, color: '#514343', fontSize: 12, whiteSpace: 'normal' };
+const grid = 'rgba(115, 91, 86, 0.12)';
+const tooltipStyle = { backgroundColor: '#FFFEFC', border: '1px solid rgba(115, 91, 86, 0.12)', borderRadius: 14, color: '#514343', fontSize: 12, whiteSpace: 'normal' };
 
 export function CycleLengthChart({ data }) {
   return (
@@ -86,7 +86,7 @@ export function SeverityTrendChart({ rows, categories, periodStarts = [] }) {
 }
 
 export function MoodDistributionChart({ data }) {
-  const rows = (data || []).map((d) => ({ ...d, label: MOOD_META[d.mood] ? `${MOOD_META[d.mood].emoji} ${MOOD_META[d.mood].label}` : d.mood }));
+  const rows = (data || []).map((d) => ({ ...d, label: MOOD_META[d.mood]?.label ?? d.mood }));
   if (!rows.length) return <p className="text-sm text-ink-soft">No moods recorded in this range.</p>;
   return (
     <div className="w-full" style={{ height: Math.max(180, rows.length * 38 + 40) }} role="img" aria-label="Bar chart of mood frequency">
@@ -165,6 +165,36 @@ export function PainPerCycleChart({ data }) {
           <Tooltip contentStyle={tooltipStyle} formatter={(v, _n, p) => [`Avg ${v} / 10 (max ${p.payload.max}, ${p.payload.count} day${p.payload.count === 1 ? '' : 's'})`, 'Average pain']} />
           <Bar isAnimationActive={false} dataKey="average" fill="#D99BAF" radius={[8, 8, 0, 0]} name="Average pain" />
         </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/**
+ * Monthly mood trend: one line per mood, plotted from the same mood records the
+ * distribution chart uses (server-computed `monthly` buckets, no invented data).
+ */
+export function MonthlyMoodTrendChart({ data }) {
+  const rows = (data || []).map((m) => {
+    const row = { month: m.month, label: new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' }), total: m.total };
+    for (const d of m.distribution || []) row[d.mood] = d.count;
+    return row;
+  });
+  if (rows.length < 2) return <p className="text-sm text-ink-soft">Monthly trends appear once you have recorded moods across more than one month.</p>;
+  const moods = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => MOOD_META[k])))];
+  return (
+    <div className="h-72 w-full" role="img" aria-label="Line chart of monthly mood counts">
+      <ResponsiveContainer>
+        <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: -8 }}>
+          <CartesianGrid stroke={grid} strokeDasharray="2 4" vertical={false} />
+          <XAxis axisLine={false} tickLine={false} dataKey="label" tick={axis} />
+          <YAxis axisLine={false} tickLine={false} allowDecimals={false} tick={axis} label={{ value: 'Days recorded', angle: -90, position: 'insideLeft', style: axis, offset: 18 }} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Legend formatter={(v) => MOOD_META[v]?.label || v} wrapperStyle={{ fontSize: 12 }} />
+          {moods.map((m) => (
+            <Line isAnimationActive={false} key={m} type="monotone" dataKey={m} name={m} stroke={MOOD_COLORS[m] || '#756663'} strokeWidth={2} dot={{ r: 2.5 }} connectNulls />
+          ))}
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );

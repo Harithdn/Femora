@@ -4,6 +4,8 @@ import { Activity, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../context/ToastContext';
+import { useDemoGuard } from '../hooks/useDemoGuard';
+import { useAuth } from '../context/AuthContext';
 import { ConfirmDialog, EmptyState, ErrorState, Notice, PageHeader, Pagination, Spinner } from '../components/common/ui';
 import SymptomForm from '../components/tracking/SymptomForm';
 import { SEVERITY_LABELS, SYMPTOM_LABELS } from '../utils/labels';
@@ -14,6 +16,8 @@ const LIMIT = 10;
 export default function SymptomTracker() {
   const [query] = useSearchParams();
   const toast = useToast();
+  const guard = useDemoGuard();
+  const { isDemo } = useAuth();
   const [filters, setFilters] = useState({ category: '', from: '', to: '' });
   const [page, setPage] = useState(1);
   const params = { page, limit: LIMIT, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) };
@@ -28,20 +32,26 @@ export default function SymptomTracker() {
   };
 
   const save = async (payload) => {
-    if (editing && editing !== 'new') await api.patch(`/symptoms/${editing.id}`, payload);
-    else await api.post('/symptoms', payload);
-    toast.success(editing === 'new' ? 'Symptom saved.' : 'Changes saved.');
-    setEditing(null);
-    reload();
+    const { blocked } = await guard(async () => {
+      if (editing && editing !== 'new') await api.patch(`/symptoms/${editing.id}`, payload);
+      else await api.post('/symptoms', payload);
+      toast.success(editing === 'new' ? 'Symptom saved.' : 'Changes saved.');
+      setEditing(null);
+      reload();
+    });
+    if (blocked) setEditing(null);
   };
 
   const confirmDelete = async () => {
     setBusy(true);
     try {
-      await api.delete(`/symptoms/${deleting.id}`);
-      toast.success('Entry deleted.');
+      const { blocked } = await guard(async () => {
+        await api.delete(`/symptoms/${deleting.id}`);
+        toast.success('Entry deleted.');
+        reload();
+      });
+      if (blocked) return;
       setDeleting(null);
-      reload();
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -57,7 +67,7 @@ export default function SymptomTracker() {
         eyebrow="Your symptom journal"
         title="Symptom Tracker"
         description="Log how you feel. Entries are your own observations on a 1–5 scale, not clinical measurements."
-        actions={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} aria-hidden /> Log a symptom</button>}
+        actions={<button className="btn-primary" onClick={() => (isDemo ? guard(async () => {}) : setEditing('new'))}><Plus size={16} aria-hidden /> Log a symptom</button>}
       />
 
       {editing && (
@@ -92,7 +102,7 @@ export default function SymptomTracker() {
       {error && <ErrorState message={error} onRetry={reload} />}
 
       {data && meta.total === 0 && (
-        <EmptyState icon={Activity} title={hasFilters ? 'No entries match these filters' : 'No symptoms logged yet'} action={!hasFilters && <button className="btn-primary" onClick={() => setEditing('new')}>Log your first symptom</button>}>
+        <EmptyState icon={Activity} title={hasFilters ? 'No entries match these filters' : 'No symptoms logged yet'} action={!hasFilters && <button className="btn-primary" onClick={() => (isDemo ? guard(async () => {}) : setEditing('new'))}>Log your first symptom</button>}>
           {hasFilters ? 'Try widening the date range or choosing a different category.' : 'Logging for a few weeks helps you see your own patterns and gives you something concrete to share with a healthcare professional.'}
         </EmptyState>
       )}
@@ -114,8 +124,8 @@ export default function SymptomTracker() {
                     {s.notes && <p className="mt-1 break-words text-sm text-ink-faint">{s.notes}</p>}
                   </div>
                   <div className="flex gap-1">
-                    <button className="btn-ghost !p-2" onClick={() => setEditing(s)} aria-label={`Edit ${name} entry`}><Pencil size={16} /></button>
-                    <button className="btn-ghost !p-2 text-rose-600" onClick={() => setDeleting(s)} aria-label={`Delete ${name} entry`}><Trash2 size={16} /></button>
+                    <button className="btn-ghost !p-2" onClick={() => (isDemo ? guard(async () => {}) : setEditing(s))} aria-label={`Edit ${name} entry`}><Pencil size={16} /></button>
+                    <button className="btn-ghost !p-2 text-rose-600" onClick={() => (isDemo ? guard(async () => {}) : setDeleting(s))} aria-label={`Delete ${name} entry`}><Trash2 size={16} /></button>
                   </div>
                 </li>
               );

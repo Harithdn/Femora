@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   withCredentials: true, // HTTP-only auth cookies
   timeout: 15000,
   headers: { 'X-Requested-With': 'pcos-care-web' }, // CSRF defence header, required by the API

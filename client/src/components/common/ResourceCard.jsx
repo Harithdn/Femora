@@ -6,7 +6,7 @@ import { formatDay } from '../../utils/format';
 export default function ResourceCard({ resource, onOpen, onToggleBookmark, linkAs, featured }) {
   const Title = linkAs || 'h3';
   return (
-    <article className={`card relative isolate flex flex-col overflow-hidden ${featured ? '!bg-peach/40 md:col-span-2 xl:col-span-3 sm:pr-52' : ''}`}>
+    <article className={`card relative isolate flex flex-col overflow-hidden ${featured ? '!bg-surface-peach md:col-span-2 xl:col-span-3 sm:pr-52' : ''}`}>
       {featured && <><Botanical className="editorial-art" /><p className="eyebrow mb-2">Featured reading</p></>}
       <span className="chip self-start">{RESOURCE_CATEGORY_LABELS[resource.category]}</span>
       <Title className="mt-2 font-display text-xl">{resource.title}</Title>

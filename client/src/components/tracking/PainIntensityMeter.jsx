@@ -15,7 +15,7 @@ export default function PainIntensityMeter({ value, onChange, disabled = false }
               aria-label={`Pain ${n} of 10, ${PAIN_SEVERITY(n)}`}
               onClick={() => onChange(selected ? null : n)}
               className={`min-h-11 rounded-xl border py-2 text-sm font-medium transition ${
-                selected ? 'text-ink ring-2 ring-ink ring-offset-1' : 'border-ink/15 bg-white text-ink-soft hover:border-ink/30'
+                selected ? 'text-ink ring-2 ring-ink ring-offset-1' : 'border-line bg-surface-elevated text-ink-soft hover:border-ink/30'
               }`}
               style={{ backgroundColor: PAIN_COLORS[n - 1] }}
             >

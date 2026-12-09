@@ -5,6 +5,8 @@ import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { api, getErrorMessage } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../context/ToastContext';
+import { useDemoGuard } from '../hooks/useDemoGuard';
+import { useAuth } from '../context/AuthContext';
 import { Avatar, ConfirmDialog, ErrorState, Field, PageHeader, Spinner } from '../components/common/ui';
 import { PostCard, ReportButton, SafetyReminder } from '../components/community/CommunityParts';
 import { timeAgo } from '../utils/format';
@@ -37,7 +39,11 @@ export default function PostDetail() {
   useEffect(() => { if (data) setPost(data.post); }, [data]);
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({ defaultValues: { content: '' } });
 
+  const demoGuard = useDemoGuard();
+  const { isDemo } = useAuth();
   const guard = async (fn, ok) => {
+    const { blocked } = await demoGuard(async () => {});
+    if (blocked) return;
     try { await fn(); if (ok) toast.success(ok); } catch (err) { toast.error(getErrorMessage(err)); }
   };
 
@@ -71,6 +77,7 @@ export default function PostDetail() {
       )}
 
       <h2 className="mb-3 mt-8 font-display text-2xl">Comments</h2>
+      {isDemo && <p className="mb-3 text-xs text-ink-soft">Replies below are fictional sample content. Commenting is disabled in demo mode.</p>}
       <ul className="space-y-3">
         {data.comments.map((c) => (
           <li key={c.id} className="card !p-4">

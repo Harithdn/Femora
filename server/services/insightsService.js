@@ -25,11 +25,11 @@ export async function cycleInsights(userId, months) {
   };
 }
 
-export async function symptomInsights(userId, { from, to, days }) {
-  const end = to ? addDays(parseDay(to), 1) : addDays(todayUTC(), 1);
-  const start = from ? parseDay(from) : addDays(end, -days);
-  const rows = await SymptomRecord.find({ user: userId, recordedAt: { $gte: start, $lt: end } }).sort({ recordedAt: 1 });
-
+/**
+ * Pure symptom aggregation over already-loaded rows. Shared by the
+ * authenticated endpoint and the read-only demo layer.
+ */
+export function symptomAnalytics(rows, rowsAsc, range) {
   const byCategory = {};
   const weekly = {};
   for (const r of rows) {
@@ -51,17 +51,22 @@ export async function symptomInsights(userId, { from, to, days }) {
       return row;
     });
 
-  const { rowsAsc } = await listCyclesWithMetrics(userId);
-  const fromStr = toDay(start);
-  const toStr = toDay(addDays(end, -1));
   return {
-    range: { from: fromStr, to: toStr },
+    range,
     totalEntries: rows.length,
     frequency: Object.values(byCategory)
       .map((c) => ({ category: c.category, count: c.count, averageSeverity: Math.round((c.totalSeverity / c.count) * 10) / 10 }))
       .sort((a, b) => b.count - a.count),
     weeklySeverity,
-    periodStarts: rowsAsc.filter((c) => c.startDate >= fromStr && c.startDate <= toStr).map((c) => c.startDate),
+    periodStarts: rowsAsc.filter((c) => c.startDate >= range.from && c.startDate <= range.to).map((c) => c.startDate),
     note: 'Self-reported observations. Patterns shown here do not establish that one thing causes another.',
   };
+}
+
+export async function symptomInsights(userId, { from, to, days }) {
+  const end = to ? addDays(parseDay(to), 1) : addDays(todayUTC(), 1);
+  const start = from ? parseDay(from) : addDays(end, -days);
+  const rows = await SymptomRecord.find({ user: userId, recordedAt: { $gte: start, $lt: end } }).sort({ recordedAt: 1 });
+  const { rowsAsc } = await listCyclesWithMetrics(userId);
+  return symptomAnalytics(rows, rowsAsc, { from: toDay(start), to: toDay(addDays(end, -1)) });
 }

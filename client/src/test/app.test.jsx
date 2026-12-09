@@ -10,6 +10,7 @@ vi.mock('../services/api', async () => {
 
 import { api, getErrorMessage, getFieldErrors } from '../services/api';
 import { AuthProvider } from '../context/AuthContext';
+import { DemoProvider } from '../context/DemoContext';
 import { ToastProvider } from '../context/ToastContext';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import { Login, Register } from '../pages/AuthPages';
@@ -44,7 +45,9 @@ function renderAt(path, ui, { signedIn = false } = {}) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <ToastProvider>
-        <AuthProvider>{ui}</AuthProvider>
+        <DemoProvider>
+          <AuthProvider>{ui}</AuthProvider>
+        </DemoProvider>
       </ToastProvider>
     </MemoryRouter>
   );
@@ -163,13 +166,15 @@ function renderDashboard() {
   return render(
     <MemoryRouter initialEntries={['/app']}>
       <ToastProvider>
-        <AuthProvider>
-          <Routes>
-            <Route path="/app" element={<ProtectedRoute />}>
-              <Route index element={<Dashboard />} />
-            </Route>
-          </Routes>
-        </AuthProvider>
+        <DemoProvider>
+          <AuthProvider>
+            <Routes>
+              <Route path="/app" element={<ProtectedRoute />}>
+                <Route index element={<Dashboard />} />
+              </Route>
+            </Routes>
+          </AuthProvider>
+        </DemoProvider>
       </ToastProvider>
     </MemoryRouter>
   );

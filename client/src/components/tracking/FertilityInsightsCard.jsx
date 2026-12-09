@@ -14,26 +14,26 @@ export default function FertilityInsightsCard({ phaseModel }) {
       <p className="mb-4 text-xs text-ink-faint">Educational estimates from your recorded history — not a clinical fertility tool.</p>
 
       {!fertility?.available ? (
-        <div className="flex items-start gap-3 rounded-xl border border-lavender-200 bg-lavender-50 p-3.5 text-sm text-lavender-700">
+        <div className="flex items-start gap-3 rounded-xl border border-lavender-200 bg-surface-lavender p-3.5 text-sm text-lavender-700">
           <Info size={18} className="mt-0.5 shrink-0" aria-hidden />
           <p>{FERTILITY_INSUFFICIENT_MESSAGE}</p>
         </div>
       ) : (
         <div className="space-y-4">
           <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-xl bg-lavender-50 p-3">
+            <div className="rounded-xl bg-surface-lavender p-3">
               <dt className="text-xs text-ink-faint">Estimated ovulation day</dt>
               <dd className="mt-0.5 font-medium">{formatDay(fertility.ovulationDate)}</dd>
             </div>
-            <div className="rounded-xl bg-lavender-50 p-3">
+            <div className="rounded-xl bg-surface-lavender p-3">
               <dt className="text-xs text-ink-faint">Estimated fertile window</dt>
               <dd className="mt-0.5 font-medium">{formatDay(fertility.fertileWindowStart)} – {formatDay(fertility.fertileWindowEnd)}</dd>
             </div>
-            <div className="rounded-xl bg-lavender-50 p-3">
+            <div className="rounded-xl bg-surface-lavender p-3">
               <dt className="text-xs text-ink-faint">Current cycle day</dt>
               <dd className="mt-0.5 font-medium">{currentCycle?.cycleDay ?? '—'}</dd>
             </div>
-            <div className="rounded-xl bg-lavender-50 p-3">
+            <div className="rounded-xl bg-surface-lavender p-3">
               <dt className="text-xs text-ink-faint">Days until estimated ovulation</dt>
               <dd className="mt-0.5 font-medium">
                 {fertility.daysUntilOvulation !== null && fertility.daysUntilOvulation !== undefined
@@ -64,7 +64,7 @@ export default function FertilityInsightsCard({ phaseModel }) {
         </div>
       )}
 
-      <p className="mt-4 border-t border-ink/10 pt-3 text-xs text-ink-faint">{FERTILITY_DISCLAIMER}</p>
+      <p className="mt-4 border-t border-line pt-3 text-xs text-ink-faint">{FERTILITY_DISCLAIMER}</p>
     </section>
   );
 }
@@ -87,7 +87,7 @@ export function FertilityWindowTimeline({ phaseModel }) {
 
   return (
     <div>
-      <div className="relative h-6 w-full overflow-hidden rounded-full border border-ink/15 bg-lavender-50" role="img" aria-label={`Cycle timeline from ${formatDay(cycleStart)} to ${formatDay(nextStart)}. Estimated fertile window ${formatDay(fertility.fertileWindowStart)} to ${formatDay(fertility.fertileWindowEnd)}, estimated ovulation day ${formatDay(fertility.ovulationDate)}.`}>
+      <div className="relative h-6 w-full overflow-hidden rounded-full border border-ink/15 bg-surface-lavender" role="img" aria-label={`Cycle timeline from ${formatDay(cycleStart)} to ${formatDay(nextStart)}. Estimated fertile window ${formatDay(fertility.fertileWindowStart)} to ${formatDay(fertility.fertileWindowEnd)}, estimated ovulation day ${formatDay(fertility.ovulationDate)}.`}>
         <div
           className="absolute top-0 h-full bg-[#F4CD79]"
           style={{ left: `${(fertileStartOffset / totalDays) * 100}%`, width: `${(fertileWidth / totalDays) * 100}%` }}
@@ -96,7 +96,7 @@ export function FertilityWindowTimeline({ phaseModel }) {
         <div className="absolute top-0 h-full w-0.5 bg-ink" style={{ left: `${(todayOffset / totalDays) * 100}%` }} />
       </div>
       <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-lavender-50 ring-1 ring-ink/20" aria-hidden /> Outside estimated fertile window</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-surface-lavender ring-1 ring-ink/20" aria-hidden /> Outside estimated fertile window</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#F4CD79]" aria-hidden /> Estimated fertile window</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-0.5 bg-amber-700" aria-hidden /> Estimated ovulation day</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-0.5 bg-ink" aria-hidden /> Today (cycle day {currentCycle.cycleDay})</span>

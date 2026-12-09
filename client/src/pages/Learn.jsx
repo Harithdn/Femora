@@ -4,6 +4,7 @@ import { BookOpen, Search } from 'lucide-react';
 import { api, getErrorMessage } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../context/ToastContext';
+import { useDemoGuard } from '../hooks/useDemoGuard';
 import { EmptyState, ErrorState, Notice, PageHeader, Pagination, Spinner } from '../components/common/ui';
 import ResourceCard from '../components/common/ResourceCard';
 
@@ -12,6 +13,7 @@ const LIMIT = 12;
 export default function Learn() {
   const navigate = useNavigate();
   const toast = useToast();
+  const guard = useDemoGuard();
   const [input, setInput] = useState('');
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
@@ -31,6 +33,8 @@ export default function Learn() {
   const resources = src.data?.resources ?? [];
 
   const toggle = async (r) => {
+    const { blocked } = await guard(async () => {});
+    if (blocked) return;
     try {
       if (r.bookmarked) await api.delete(`/resources/${r.id}/bookmark`);
       else await api.post(`/resources/${r.id}/bookmark`);

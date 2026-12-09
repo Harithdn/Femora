@@ -18,7 +18,7 @@ Femora is a student-built web project that aims to make these activities easier 
 |---|---|
 | **Account and profile** | Register and sign in; update profile and wellness preferences, change password, or delete the account and linked data. |
 | **Cycle tracking** | Add, edit, and delete period records, including ongoing periods; view a four-phase interactive calendar (menstruation, follicular, ovulation, luteal) with recorded vs estimated dates, measured cycle lengths, and clearly labelled estimates when sufficient history exists. |
-| **Daily mood** | Record one primary mood per day (10 moods with emoji) from any calendar date, edit or delete it, and see mood patterns and per-cycle-phase distribution from actual records. |
+| **Daily mood** | Record one primary mood per day (10 moods, each with a custom 2D illustration) from any calendar date, edit or delete it, and see mood patterns and per-cycle-phase distribution from actual records. |
 | **Menstrual pain** | Record pain intensity 1–10 on days within a recorded period (severity bands very mild to very severe), edit or delete it, and see average/max and per-cycle comparisons. |
 | **Fertility insights** | See an estimated ovulation day and fertile window derived from your recorded history only when enough data exists — labelled as estimates with uncertainty and a disclaimer. Never a pregnancy probability, never a contraceptive recommendation. |
 | **Symptom tracking** | Log a category, severity from 1–5, notes, and optional sleep or stress context; filter and edit past entries. |
@@ -27,6 +27,34 @@ Femora is a student-built web project that aims to make these activities easier 
 | **Education** | Search and filter project-written overviews linked to sources such as WHO and NHS, and bookmark resources. |
 | **Community** | Share posts and comments under a chosen display name, react, and report content; moderators can review reports. |
 | **Telehealth directory** | Browse external providers when configured. Femora does not book appointments or provide consultations. The directory is empty by default. |
+
+## Design system
+
+All surfaces come from one centralised token set so no page drifts back to a plain white card:
+
+| Token | Value | Used for |
+|---|---|---|
+| `canvas` / `warm` | `#FFF7F0` | application background, warm sections |
+| `cream` | `#FFF4EC` | sidebar chrome, editorial headers, selected pickers |
+| `surface` (primary card) | `#FFF9F4` | main information cards |
+| `surface-secondary` | `#FFF4EC` | nested panels, secondary cards, chart containers |
+| `surface-elevated` | `#FFFEFC` | inputs, modals, near-white elevation only |
+| `surface-blush` | `#FCECEF` | selected states, demo indicator, wellness highlights |
+| `surface-lavender` / `surface-peach` | `#F2EDF9` / `#FFF0E5` | contextual secondary information |
+| `surface-sage` | `#EFF5EC` | positive wellness indicators |
+| `line` / `line-subtle` | `rgba(115,91,86,.12)` / `.07` | borders |
+| `ink` / `ink-soft` / `ink-muted` / `ink-accent` | `#514343` / `#887A78` / `#A99A96` / `#80678E` | type |
+
+Component classes (`.card`, `.card-sage`, `.panel`, `.input`, `.segmented`, `.dialog-surface`, `.picker`, `.demo-pill`) live in `client/src/index.css`; Tailwind tokens live in `client/tailwind.config.js`. Mood visuals are ten hand-built flat SVGs in `client/src/components/illustrations/MoodIllustration.jsx` — no Unicode emoji are used anywhere in the UI.
+
+## Explore Demo
+
+The login page (and the landing page) offer **Explore Demo**. It opens a fully populated fictional account — Ananya Sharma, 25, a hypothetical PCOS journey with a rolling 12-month history — with no registration, email or password.
+
+- Data comes from a dedicated read-only demo layer (`server/services/demo/*`, `server/routes/demo.js`): seeded fixtures generated in memory from "today", never written to MongoDB and never mixed with real accounts.
+- The demo session is kept in `sessionStorage`, separate from the HTTP-only auth cookies, so demo and authenticated states cannot be confused. Refreshing preserves it; **Exit demo** and **Reset demo** only clear demo state and leave any real session untouched.
+- Every page renders through the same components and API contract (`/api/demo/*` mirrors `/api/*`), so charts, the calendar and summaries are derived from the same records by the same services.
+- Writes are blocked in the client and rejected on the server (`400 DEMO_READ_ONLY`); role-restricted routes are never granted to a demo visitor.
 
 ## How the project works
 

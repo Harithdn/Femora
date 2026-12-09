@@ -11,7 +11,7 @@ function Checks({ legend, name, options, register }) {
       <legend className="label">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map(([v, l]) => (
-          <label key={v} className="flex cursor-pointer items-center gap-2 rounded-full border border-ink/20 px-3 py-1.5 text-sm has-[:checked]:border-lavender-500 has-[:checked]:bg-lavender-50">
+          <label key={v} className="flex cursor-pointer items-center gap-2 rounded-full border border-ink/20 px-3 py-1.5 text-sm has-[:checked]:border-lavender-500 has-[:checked]:bg-surface-blush">
             <input type="checkbox" value={v} className="accent-lavender-600" {...register(name)} />
             {l}
           </label>

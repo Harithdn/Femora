@@ -25,14 +25,14 @@ export function Brand({ to = '/' }) {
 export default function PublicLayout() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const navCls = ({ isActive }) => `rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-lavender-50 font-medium text-lavender-700' : 'text-ink-soft hover:text-ink'}`;
+  const navCls = ({ isActive }) => `rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-surface-blush font-medium text-lavender-700' : 'text-ink-soft hover:bg-surface-lavender hover:text-ink'}`;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:p-2">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-surface-elevated focus:p-2">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-ink/10 bg-canvas/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Brand />
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
@@ -57,7 +57,7 @@ export default function PublicLayout() {
           </button>
         </div>
         {open && (
-          <nav className="flex flex-col gap-1 border-t border-ink/10 px-4 py-3 md:hidden" aria-label="Mobile">
+          <nav className="flex flex-col gap-1 border-t border-line px-4 py-3 md:hidden" aria-label="Mobile">
             {links.map(([to, label]) => (
               <NavLink key={to} to={to} className={navCls} onClick={() => setOpen(false)}>
                 {label}
@@ -77,7 +77,7 @@ export default function PublicLayout() {
       <main id="main" className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t border-ink/10 bg-white">
+      <footer className="border-t border-line bg-cream">
         <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-ink-soft">
           <p className="max-w-3xl">{HEALTH_DISCLAIMER}</p>
           <p className="mt-3 text-xs text-ink-faint">If you think you may be having a medical emergency, contact your local emergency services.</p>

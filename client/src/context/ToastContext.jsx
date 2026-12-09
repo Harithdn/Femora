@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 let nextId = 1;
@@ -16,7 +16,7 @@ export function ToastProvider({ children }) {
     [dismiss]
   );
   const value = useMemo(
-    () => ({ success: (m) => push(m, 'success'), error: (m) => push(m, 'error') }),
+    () => ({ success: (m) => push(m, 'success'), error: (m) => push(m, 'error'), info: (m) => push(m, 'info') }),
     [push]
   );
 
@@ -29,10 +29,14 @@ export function ToastProvider({ children }) {
             key={t.id}
             role={t.type === 'error' ? 'alert' : 'status'}
             className={`pointer-events-auto flex max-w-md items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg ${
-              t.type === 'error' ? 'border-rose-100 bg-rose-50 text-rose-700' : 'border-sage-100 bg-sage-50 text-sage-700'
+              t.type === 'error'
+                ? 'border-rose-100 bg-surface-blush text-rose-700'
+                : t.type === 'info'
+                  ? 'border-lavender-200 bg-surface-lavender text-lavender-700'
+                  : 'border-sage-100 bg-surface-sage text-sage-700'
             }`}
           >
-            {t.type === 'error' ? <AlertCircle size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />}
+            {t.type === 'error' ? <AlertCircle size={18} aria-hidden /> : t.type === 'info' ? <Info size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />}
             <span className="flex-1">{t.message}</span>
             <button onClick={() => dismiss(t.id)} aria-label="Dismiss notification">
               <X size={16} />

@@ -1,13 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, setUnauthorizedHandler, unwrap } from '../services/api';
+import { useDemo } from './DemoContext';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const demo = useDemo();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // A demo session is not an account: it never grants access to real endpoints.
+    if (demo.active) {
+      setUser(null);
+      setLoading(false);
+      return undefined;
+    }
     setUnauthorizedHandler(() => setUser(null));
     let active = true;
     (async () => {
@@ -29,17 +37,27 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [demo.active]);
 
-  const login = useCallback(async (credentials) => {
-    const res = await api.post('/auth/login', credentials);
-    setUser(unwrap(res).user);
-  }, []);
+  // Signing in or registering always exits any active demo first, so a real
+  // session and a demo session can never be mixed in one tab.
+  const login = useCallback(
+    async (credentials) => {
+      if (demo.active) await demo.endDemo();
+      const res = await api.post('/auth/login', credentials);
+      setUser(unwrap(res).user);
+    },
+    [demo]
+  );
 
-  const register = useCallback(async (payload) => {
-    const res = await api.post('/auth/register', payload);
-    setUser(unwrap(res).user);
-  }, []);
+  const register = useCallback(
+    async (payload) => {
+      if (demo.active) await demo.endDemo();
+      const res = await api.post('/auth/register', payload);
+      setUser(unwrap(res).user);
+    },
+    [demo]
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -49,7 +67,21 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ user, setUser, loading, login, register, logout }), [user, loading, login, register, logout]);
+  const value = useMemo(
+    () => ({
+      // While a demo is running the effective "session" is the fictional persona,
+      // flagged isDemo so the UI can label it and keep it read-only.
+      user: demo.active ? { ...demo.user, isDemo: true } : user,
+      realUser: user,
+      isDemo: demo.active,
+      setUser,
+      loading: loading || demo.loading,
+      login,
+      register,
+      logout,
+    }),
+    [user, demo.active, demo.user, demo.loading, loading, login, register, logout]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import routes from './routes/index.js';
+import demoRoutes from './routes/demo.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -35,6 +36,8 @@ export function createApp() {
     res.json({ success: true, data: { status: 'ok', db: mongoose.connection.readyState === 1 ? 'up' : 'down' } });
   });
 
+  // Read-only demo fixtures: isolated from authentication and from user data.
+  app.use('/api/demo', apiLimiter, csrfProtection, demoRoutes);
   app.use('/api', apiLimiter, csrfProtection, routes);
   app.use(notFoundHandler);
   app.use(errorHandler);
