@@ -44,8 +44,28 @@ Password policy: ≥ 10 characters, with a letter and a number.
 | GET | `/cycles` | query `from,to,page,limit`; returns `cycles` (newest first, each with `cycleLengthDays`) and `stats` |
 | POST | `/cycles` | `startDate, endDate?, flow?, cramps?, notes?` |
 | GET/PATCH/DELETE | `/cycles/:id` | |
+| GET | `/cycles/phases` | four-phase model for the current cycle: `currentCycle`, `currentPhase`, `phases[]` (menstruation/follicular/ovulation/luteal with start/end/duration/`status` = recorded/ongoing/estimated/unavailable), `nextPeriod`, `fertility` (estimate only, includes `disclaimer` and `uncertainty`), `sufficientData` |
+| GET | `/cycles/calendar` | query `month=YYYY-MM` (defaults to current month); returns `month`, `days[]` (per date: `phase`, `cycleDay`, `status`, `isEstimate`, `isRecordedMenstruation`, `isOvulationDay`, `isFertileWindow`, `mood`, `moodEntry`, `pain`, `painEntry`, `isToday`), `phaseModel` |
 
-Rules: start not in future; end ≥ start and not in future; period ≤ 30 days; duplicates/overlaps → 409. `cycleLengthDays` = days to the next recorded start (null for the newest). `stats.estimate` appears only with ≥ 3 measured cycles and is labelled `isEstimate: true` with a caveat.
+Rules: start not in future; end ≥ start and not in future; period ≤ 30 days; duplicates/overlaps → 409. `cycleLengthDays` = days to the next recorded start (null for the newest). `stats.estimate` appears only with ≥ 3 measured cycles and is labelled `isEstimate: true` with a caveat. The phase engine requires ≥ 3 measured cycles before it will estimate follicular/ovulation/luteal phases, the next period or the fertile window; with less history only recorded menstruation is shown and everything else is reported as unavailable. Recorded menstruation always wins over estimates, and missing period records are never treated as proof that a period did not occur.
+
+## Daily moods (🔐, own records only)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/moods` | query `from,to,page,limit`; newest first |
+| POST | `/moods` | `date (YYYY-MM-DD, not future), mood, notes?`; one primary mood per user per date — re-posting the same date updates the entry (201 created / 200 updated) |
+| GET/PATCH/DELETE | `/moods/:id` | PATCH accepts `date?, mood?, notes?`; date collisions → 400 |
+
+Moods: `happy, energetic, calm, neutral, anxious, irritable, sad, stressed, tired, low-mood`. Cross-user access → 404. Deleting your account deletes mood entries.
+
+## Menstrual pain (🔐, own records only)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/pain` | query `from,to,page,limit`; newest first |
+| POST | `/pain` | `date (not future), intensity (int 1–10), notes?`; only on days inside a recorded period (else 400); upserts one entry per date |
+| GET/PATCH/DELETE | `/pain/:id` | PATCH re-validates the menstruation rule for the target date |
+
+Severity bands: 1–2 very mild, 3–4 mild, 5–6 moderate, 7–8 severe, 9–10 very severe. Pain entries are never auto-created and are preserved when period dates are edited (only new/changed dates re-validate). Missing entries are not treated as zero. Cross-user access → 404.
 
 ## Symptoms (🔐, own records only)
 | Method | Path | Notes |
@@ -59,9 +79,11 @@ Categories: `acne-skin, fatigue-energy, mood, hair-growth, hair-thinning, menstr
 ## Dashboard & insights (🔐)
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/dashboard/summary` | stats, chart data, recent items, top 3 suggestions, 3 resources, `hasCycleData/hasSymptomData` |
+| GET | `/dashboard/summary` | stats, chart data, recent items, top 3 suggestions, 3 resources, `hasCycleData/hasSymptomData/hasMoodData/hasPainData`, `phaseModel`, `moodStats`, `painStats`, `recentMoods`, `recentPain` |
 | GET | `/insights/cycles` | `months` (1–60, default 12) |
 | GET | `/insights/symptoms` | `days` (7–730, default 90) or `from/to`; frequency, weekly average severity, period starts |
+| GET | `/insights/moods` | `days` (7–730, default 90) or `from/to`; totals, most frequent mood, distribution, monthly and per-cycle-phase distribution, note about interpretation limits |
+| GET | `/insights/pain` | `days` (7–730, default 90) or `from/to`; totals, average/max/min, intensity trend, per-cycle comparison, note about missing ≠ zero |
 
 ## Recommendations (🔐)
 | Method | Path | Notes |

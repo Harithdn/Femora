@@ -5,6 +5,11 @@ import { badRequest, notFound } from '../utils/AppError.js';
 import { addDays, parseDay } from '../utils/dates.js';
 import * as cycles from '../services/cycleService.js';
 import { serializeSymptom } from '../services/insightsService.js';
+import * as daily from '../services/dailyService.js';
+import { DailyMood } from '../models/DailyMood.js';
+import { MenstrualPain } from '../models/MenstrualPain.js';
+import { computePhaseModel, serializePhaseModel, buildCalendarMonth } from '../services/phaseService.js';
+import { toDay, todayUTC } from '../utils/dates.js';
 
 // ---------------- cycles ----------------
 export const listCycles = asyncHandler(async (req, res) => {
@@ -94,4 +99,96 @@ export const deleteSymptom = asyncHandler(async (req, res) => {
   const r = await SymptomRecord.deleteOne({ _id: req.valid.params.id, user: req.user._id });
   if (!r.deletedCount) throw notFound('Symptom record not found.');
   res.json({ success: true, data: { message: 'Symptom record deleted.' } });
+});
+
+// ---------------- cycle phases & calendar ----------------
+export const getPhases = asyncHandler(async (req, res) => {
+  const { rowsAsc } = await cycles.listCyclesWithMetrics(req.user._id);
+  const model = computePhaseModel(rowsAsc, toDay(todayUTC()));
+  res.json({ success: true, data: serializePhaseModel(model) });
+});
+
+export const getCalendar = asyncHandler(async (req, res) => {
+  const monthParam = req.valid.query.month;
+  const today = todayUTC();
+  const [year, month] = monthParam
+    ? monthParam.split('-').map(Number)
+    : [today.getUTCFullYear(), today.getUTCMonth()];
+  const monthIndex = month - 1;
+  const { rowsAsc } = await cycles.listCyclesWithMetrics(req.user._id);
+  const model = computePhaseModel(rowsAsc, toDay(todayUTC()));
+  const days = buildCalendarMonth(model, year, monthIndex);
+  const { moodByDate, painByDate } = await daily.calendarDayData(req.user._id, year, monthIndex);
+  const enriched = days.map((d) => ({
+    ...d,
+    mood: moodByDate[d.date]?.mood ?? null,
+    moodEntry: moodByDate[d.date] ?? null,
+    pain: painByDate[d.date]?.intensity ?? null,
+    painEntry: painByDate[d.date] ?? null,
+    isToday: d.date === toDay(todayUTC()),
+  }));
+  res.json({
+    success: true,
+    data: {
+      month: `${year}-${String(monthIndex + 1).padStart(2, '0')}`,
+      days: enriched,
+      phaseModel: serializePhaseModel(model),
+    },
+  });
+});
+
+// ---------------- daily moods ----------------
+export const listMoods = asyncHandler(async (req, res) => {
+  const { from, to, page, limit } = req.valid.query;
+  const { rows, total } = await daily.listMoods(req.user._id, { from, to, page, limit });
+  res.json({ success: true, data: { moods: rows }, meta: { page, limit, total } });
+});
+
+export const createMood = asyncHandler(async (req, res) => {
+  const { doc, created } = await daily.upsertMood(req.user._id, req.valid.body);
+  res.status(created ? 201 : 200).json({ success: true, data: { mood: daily.serializeMood(doc) } });
+});
+
+export const getMood = asyncHandler(async (req, res) => {
+  const doc = await daily.getOwnedMood(req.user._id, req.valid.params.id);
+  res.json({ success: true, data: { mood: daily.serializeMood(doc) } });
+});
+
+export const updateMood = asyncHandler(async (req, res) => {
+  const doc = await daily.updateMood(req.user._id, req.valid.params.id, req.valid.body);
+  res.json({ success: true, data: { mood: daily.serializeMood(doc) } });
+});
+
+export const deleteMood = asyncHandler(async (req, res) => {
+  const r = await DailyMood.deleteOne({ _id: req.valid.params.id, user: req.user._id });
+  if (!r.deletedCount) throw notFound('Mood entry not found.');
+  res.json({ success: true, data: { message: 'Mood entry deleted.' } });
+});
+
+// ---------------- menstrual pain ----------------
+export const listPain = asyncHandler(async (req, res) => {
+  const { from, to, page, limit } = req.valid.query;
+  const { rows, total } = await daily.listPain(req.user._id, { from, to, page, limit });
+  res.json({ success: true, data: { pain: rows }, meta: { page, limit, total } });
+});
+
+export const createPain = asyncHandler(async (req, res) => {
+  const { doc, created } = await daily.upsertPain(req.user._id, req.valid.body);
+  res.status(created ? 201 : 200).json({ success: true, data: { pain: daily.serializePain(doc) } });
+});
+
+export const getPain = asyncHandler(async (req, res) => {
+  const doc = await daily.getOwnedPain(req.user._id, req.valid.params.id);
+  res.json({ success: true, data: { pain: daily.serializePain(doc) } });
+});
+
+export const updatePain = asyncHandler(async (req, res) => {
+  const doc = await daily.updatePain(req.user._id, req.valid.params.id, req.valid.body);
+  res.json({ success: true, data: { pain: daily.serializePain(doc) } });
+});
+
+export const deletePain = asyncHandler(async (req, res) => {
+  const r = await MenstrualPain.deleteOne({ _id: req.valid.params.id, user: req.user._id });
+  if (!r.deletedCount) throw notFound('Pain entry not found.');
+  res.json({ success: true, data: { message: 'Pain entry deleted.' } });
 });

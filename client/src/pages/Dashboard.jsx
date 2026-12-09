@@ -3,8 +3,9 @@ import { Activity, CalendarDays, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useFetch } from '../hooks/useFetch';
 import { EmptyState, ErrorState, Notice, PageHeader, Spinner, StatTile } from '../components/common/ui';
-import { CycleLengthChart, SymptomFrequencyChart } from '../components/tracking/Charts';
+import { CycleLengthChart, MoodDistributionChart, PainTrendChart, SymptomFrequencyChart } from '../components/tracking/Charts';
 import { REC_CATEGORY_LABELS, RESOURCE_CATEGORY_LABELS, SEVERITY_LABELS, SYMPTOM_LABELS } from '../utils/labels';
+import { MOOD_META, PHASE_LABELS } from '../utils/cyclePhases';
 import { formatDay, formatDateTime, timeAgo } from '../utils/format';
 
 export default function Dashboard() {
@@ -32,7 +33,13 @@ export default function Dashboard() {
 
 function Body({ d }) {
   const s = d.cycleStats;
-  const insufficient = !d.hasCycleData && !d.hasSymptomData;
+  const phaseModel = d.phaseModel ?? null;
+  const moodStats = d.moodStats ?? null;
+  const painStats = d.painStats ?? null;
+  const insufficient = !d.hasCycleData && !d.hasSymptomData && !d.hasMoodData && !d.hasPainData;
+  const currentPhase = phaseModel?.currentPhase?.phase;
+  const nextPeriod = phaseModel?.nextPeriod ?? (s.estimate ? { startDate: s.estimate.nextPeriodStartDate } : null);
+  const ovulation = phaseModel?.fertility?.available ? phaseModel.fertility.ovulationDate : null;
 
   return (
     <div className="space-y-6">
@@ -43,10 +50,17 @@ function Body({ d }) {
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Current cycle day" value={phaseModel?.currentCycle?.cycleDay ?? '—'} sub={currentPhase ? `${PHASE_LABELS[currentPhase]} phase` : 'needs a recorded period'} />
         <StatTile label="Last recorded period" value={s.lastPeriod ? formatDay(s.lastPeriod.startDate).replace(/ \d{4}$/, '') : '—'} sub={s.lastPeriod ? (s.lastPeriod.periodDays ? `${s.lastPeriod.periodDays} days` : 'end date not recorded') : 'none yet'} />
+        <StatTile label="Next period (est.)" value={nextPeriod ? formatDay(nextPeriod.startDate).replace(/ \d{4}$/, '') : '—'} sub={nextPeriod ? 'estimated' : 'not enough data yet'} />
+        <StatTile label="Est. ovulation" value={ovulation ? formatDay(ovulation).replace(/ \d{4}$/, '') : '—'} sub={ovulation ? 'estimated' : 'not enough data yet'} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Last cycle length" value={s.lastCycleLengthDays ?? '—'} sub={s.lastCycleLengthDays ? 'days' : 'needs two recorded starts'} />
         <StatTile label="Recorded cycles" value={s.recordedPeriods} sub={s.variationDays !== null ? `spread of ${s.variationDays} days` : 'variation needs 3+ periods'} />
-        <StatTile label="Symptoms (30 days)" value={d.symptomSummary.reduce((n, x) => n + x.count, 0)} />
+        <StatTile label="Symptoms (30 days)" value={(d.symptomSummary ?? []).reduce((n, x) => n + x.count, 0)} />
+        <StatTile label="Moods recorded" value={moodStats?.totalEntries ?? 0} sub={moodStats?.mostFrequentMood ? `most often: ${MOOD_META[moodStats.mostFrequentMood]?.label ?? moodStats.mostFrequentMood}` : 'none yet'} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -60,6 +74,34 @@ function Body({ d }) {
           <h2 id="d-sym" className="mb-2 font-medium">Symptoms logged in the last 30 days</h2>
           {d.symptomSummary.length ? <SymptomFrequencyChart data={d.symptomSummary} /> : (
             <EmptyState icon={Activity} title="No recent symptoms">Entries from the last 30 days will be summarised here.</EmptyState>
+          )}
+        </section>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="card" aria-labelledby="d-mood">
+          <h2 id="d-mood" className="mb-2 font-medium">Mood patterns (last 90 days)</h2>
+          {moodStats?.totalEntries ? (
+            <>
+              <MoodDistributionChart data={moodStats.distribution} />
+              <p className="mt-2 text-xs text-ink-faint">{moodStats.note}</p>
+            </>
+          ) : (
+            <EmptyState icon={CalendarDays} title="No moods recorded yet">Open any date on the cycle calendar to record how you felt that day.</EmptyState>
+          )}
+        </section>
+        <section className="card" aria-labelledby="d-pain">
+          <h2 id="d-pain" className="mb-2 font-medium">Menstrual pain (recorded days)</h2>
+          {painStats?.totalEntries ? (
+            <>
+              <p className="mb-2 text-sm text-ink-soft">
+                Average {painStats.averageIntensity}/10 · Highest {painStats.maxIntensity}/10 · {painStats.totalEntries} day{painStats.totalEntries === 1 ? '' : 's'} recorded
+              </p>
+              <PainTrendChart data={painStats.trend} />
+              <p className="mt-2 text-xs text-ink-faint">{painStats.note}</p>
+            </>
+          ) : (
+            <EmptyState icon={CalendarDays} title="No pain recorded yet">Record pain on days within a recorded period using the calendar.</EmptyState>
           )}
         </section>
       </div>

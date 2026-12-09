@@ -2,17 +2,22 @@ import { useState } from 'react';
 import { LineChart as LineIcon } from 'lucide-react';
 import { useFetch } from '../hooks/useFetch';
 import { EmptyState, ErrorState, Notice, PageHeader, Spinner, StatTile } from '../components/common/ui';
-import { CycleLengthChart, PeriodLengthChart, SeverityTrendChart, SymptomFrequencyChart } from '../components/tracking/Charts';
+import { CycleLengthChart, MoodByPhaseChart, MoodDistributionChart, PainPerCycleChart, PainTrendChart, PeriodLengthChart, SeverityTrendChart, SymptomFrequencyChart } from '../components/tracking/Charts';
 import { SYMPTOM_LABELS } from '../utils/labels';
+import { MOOD_META } from '../utils/cyclePhases';
 
 const CYCLE_RANGES = [[3, '3 months'], [6, '6 months'], [12, '12 months'], [24, '2 years']];
 const SYMPTOM_RANGES = [[30, '30 days'], [90, '90 days'], [180, '6 months'], [365, '1 year']];
+const MOOD_RANGES = [[30, '30 days'], [90, '90 days'], [180, '6 months'], [365, '1 year']];
 
 export default function Insights() {
   const [months, setMonths] = useState(12);
   const [days, setDays] = useState(90);
+  const [moodDays, setMoodDays] = useState(90);
   const cycles = useFetch('/insights/cycles', { months });
   const symptoms = useFetch('/insights/symptoms', { days });
+  const moods = useFetch('/insights/moods', { days: moodDays });
+  const pain = useFetch('/insights/pain', { days: 365 });
   const [selected, setSelected] = useState(null);
 
   const sd = symptoms.data;
@@ -57,6 +62,70 @@ export default function Insights() {
                 {cycles.data.periodSeries.length ? <PeriodLengthChart data={cycles.data.periodSeries} /> : <p className="text-sm text-ink-soft">Record end dates to see how long your periods last.</p>}
               </div>
             </div>
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="im" className="mb-10">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="im" className="font-display text-2xl">Daily mood</h2>
+          <label className="flex items-center gap-2 text-sm">Range
+            <select className="input !w-auto" value={moodDays} onChange={(e) => setMoodDays(Number(e.target.value))}>
+              {MOOD_RANGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+        </div>
+        {moods.loading && <Spinner />}
+        {moods.error && <ErrorState message={moods.error} onRetry={moods.reload} />}
+        {moods.data && (moods.data.totalEntries === 0 ? (
+          <EmptyState icon={LineIcon} title="No moods recorded in this range">Open any date on the cycle calendar to record how you felt.</EmptyState>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatTile label="Days recorded" value={moods.data.totalEntries} />
+              <StatTile label="Most frequent mood" value={moods.data.mostFrequentMood ? `${MOOD_META[moods.data.mostFrequentMood]?.emoji ?? ''} ${MOOD_META[moods.data.mostFrequentMood]?.label ?? moods.data.mostFrequentMood}` : '—'} />
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="card">
+                <h3 className="mb-2 font-medium">Mood distribution</h3>
+                <MoodDistributionChart data={moods.data.distribution} />
+              </div>
+              <div className="card">
+                <h3 className="mb-2 font-medium">Mood by cycle phase</h3>
+                <MoodByPhaseChart phaseDistribution={moods.data.phaseDistribution} />
+                <p className="mt-2 text-xs text-ink-faint">Phases beyond menstruation are estimated when history is sufficient. Days without a mood record are not counted.</p>
+              </div>
+            </div>
+            <Notice>{moods.data.note}</Notice>
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="ip" className="mb-10">
+        <h2 id="ip" className="mb-3 font-display text-2xl">Menstrual pain</h2>
+        {pain.loading && <Spinner />}
+        {pain.error && <ErrorState message={pain.error} onRetry={pain.reload} />}
+        {pain.data && (pain.data.totalEntries === 0 ? (
+          <EmptyState icon={LineIcon} title="No pain recorded yet">Record pain on days within a recorded period using the cycle calendar.</EmptyState>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatTile label="Days recorded" value={pain.data.totalEntries} />
+              <StatTile label="Average pain" value={pain.data.averageIntensity ?? '—'} sub="out of 10 (recorded days only)" />
+              <StatTile label="Highest pain" value={pain.data.maxIntensity ?? '—'} sub="out of 10" />
+              <StatTile label="Lowest pain" value={pain.data.minIntensity ?? '—'} sub="out of 10" />
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="card">
+                <h3 className="mb-2 font-medium">Pain intensity over time</h3>
+                <PainTrendChart data={pain.data.trend} />
+              </div>
+              <div className="card">
+                <h3 className="mb-2 font-medium">Average pain per recorded cycle</h3>
+                <PainPerCycleChart data={pain.data.perCycle} />
+              </div>
+            </div>
+            <Notice>{pain.data.note}</Notice>
           </div>
         ))}
       </section>
