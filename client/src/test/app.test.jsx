@@ -17,6 +17,7 @@ import CycleForm from '../components/tracking/CycleForm';
 import SymptomForm from '../components/tracking/SymptomForm';
 import RecommendationCard from '../components/recommendations/RecommendationCard';
 import Dashboard from '../pages/Dashboard';
+import { Brand } from '../layouts/PublicLayout';
 
 const ok = (data, meta) => ({ data: { success: true, data, ...(meta && { meta }) } });
 const user = { id: '1', displayName: 'Sam', email: 's@example.test', role: 'user', wellness: {} };
@@ -50,6 +51,13 @@ function renderAt(path, ui, { signedIn = false } = {}) {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+describe('branding', () => {
+  it('shows Femora as the home link', () => {
+    render(<MemoryRouter><Brand /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Femora' })).toHaveAttribute('href', '/');
+  });
+});
 
 describe('protected routes', () => {
   const tree = (

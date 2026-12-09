@@ -25,7 +25,7 @@ export default function Landing() {
             <Link to="/register" className="btn-primary px-6 py-3">Create a free account</Link>
             <Link to="/features" className="btn-secondary px-6 py-3">See features</Link>
           </div>
-          <p className="mt-4 text-xs text-ink-faint">You don’t need a PCOS diagnosis to use PCOS Care.</p>
+          <p className="mt-4 text-xs text-ink-faint">You don’t need a PCOS diagnosis to use Femora.</p>
         </div>
       </section>
 
@@ -45,7 +45,7 @@ export default function Landing() {
 
       <section className="mx-auto max-w-6xl px-4 py-14">
         <Notice tone="info" title="Important">
-          PCOS Care does not diagnose PCOS, prescribe treatment or replace your healthcare team. Cycle estimates can be wrong, and community posts are personal experiences, not medical advice.
+          Femora does not diagnose PCOS, prescribe treatment or replace your healthcare team. Cycle estimates can be wrong, and community posts are personal experiences, not medical advice.
           {' '}
           <Link to="/privacy" className="font-medium underline">Read the privacy policy and disclaimer</Link>.
         </Notice>

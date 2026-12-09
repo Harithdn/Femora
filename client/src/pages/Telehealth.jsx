@@ -7,7 +7,7 @@ export default function Telehealth() {
   const { data, loading, error, reload } = useFetch('/telehealth/providers');
   return (
     <>
-      <PageHeader title="Telehealth" description="Links to external healthcare services. PCOS Care does not provide consultations or book appointments itself." />
+      <PageHeader title="Telehealth" description="Links to external healthcare services. Femora does not provide consultations or book appointments itself." />
       <div className="mb-6">
         <Notice title="External services">
           Everything on this page is run by independent third parties. Clicking “Book or consult” opens the provider’s own website, where booking, payment, privacy and care are governed by that provider’s terms. No appointment is made until you complete booking there.

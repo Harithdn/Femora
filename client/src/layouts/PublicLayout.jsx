@@ -17,7 +17,7 @@ export function Brand({ to = '/' }) {
       <span className="grid h-8 w-8 place-items-center rounded-lg bg-lavender-600 text-white">
         <Heart size={16} aria-hidden />
       </span>
-      PCOS Care
+      Femora
     </Link>
   );
 }

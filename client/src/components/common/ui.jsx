@@ -157,4 +157,4 @@ export function StatTile({ label, value, sub }) {
 }
 
 export const HEALTH_DISCLAIMER =
-  'PCOS Care is for information, education and self-management only. It cannot diagnose PCOS, recommend treatment or replace advice from a qualified healthcare professional.';
+  'Femora is for information, education and self-management only. It cannot diagnose PCOS, recommend treatment or replace advice from a qualified healthcare professional.';

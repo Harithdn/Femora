@@ -13,11 +13,11 @@ function Page({ title, intro, children }) {
 
 export function About() {
   return (
-    <Page title="About PCOS Care" intro="A student-built, open project that brings self-tracking, reliable education and peer support together.">
+    <Page title="About Femora" intro="A student-built, open project that brings self-tracking, reliable education and peer support together.">
       <p>
         Polycystic ovary syndrome (PCOS) is a common hormonal condition. Prevalence estimates differ between populations and depend on the diagnostic criteria used, and people experience it in very different ways. Many people piece together tracking apps, web searches and forum threads on their own.
       </p>
-      <p>PCOS Care puts the useful parts in one place — while being clear about what it is not.</p>
+      <p>Femora puts the useful parts in one place — while being clear about what it is not.</p>
       <h2>What it is</h2>
       <ul>
         <li>A private place to log periods and self-reported symptoms and view your own history.</li>
@@ -66,7 +66,7 @@ export function Privacy() {
   return (
     <Page title="Privacy policy & health disclaimer" intro="Plain-language summary. Version 2026-10.">
       <Notice tone="warn" title="Health disclaimer">
-        PCOS Care is for information, education and self-management only. It does not provide medical advice, diagnosis or treatment, and it is not a substitute for a qualified healthcare professional. If you are worried about your health or think you may need urgent care, contact a healthcare professional or your local emergency services.
+        Femora is for information, education and self-management only. It does not provide medical advice, diagnosis or treatment, and it is not a substitute for a qualified healthcare professional. If you are worried about your health or think you may need urgent care, contact a healthcare professional or your local emergency services.
       </Notice>
       <h2>Information we collect</h2>
       <ul>
